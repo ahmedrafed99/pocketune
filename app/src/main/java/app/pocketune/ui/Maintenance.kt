@@ -24,23 +24,33 @@ class Maintenance(private val activity: Activity) {
 
     /** Called on every open. Stays quiet while music plays, so nothing pops up while driving. */
     fun checkForUpdateOnOpen() {
-        if (!Player.playing && System.currentTimeMillis() - Prefs.appCheckedAt > pauseMs) checkForUpdate(silent = true)
+        if (!Player.playing && System.currentTimeMillis() - Prefs.appCheckedAt > pauseMs) checkAppQuietly()
     }
 
-    fun checkForUpdate(silent: Boolean = false) {
-        inBackground(silent, "Couldn't check for updates", { AppUpdater.check() }) { release ->
-            Prefs.appCheckedAt = System.currentTimeMillis()
-            when {
-                release == null -> if (!silent) toast("You have the latest version")
-                !silent || release.version != Prefs.skippedVersion -> offer(release)
+    /** The button: brings both the downloader and the app up to date. */
+    fun checkForUpdates() {
+        toast("Checking for updates…")
+        val context = activity.applicationContext
+        inBackground(false, "Couldn't check for updates", {
+            val downloader = runCatching { Engine.update(context) }
+            downloader to AppUpdater.check()
+        }) { (downloader, release) ->
+            val state = downloader.fold(
+                { if (it) "Downloader updated." else "Downloader is up to date." },
+                { "Couldn't update the downloader." },
+            )
+            if (release == null) toast("$state You have the latest app.")
+            else {
+                toast(state)
+                offer(release)
             }
         }
     }
 
-    fun updateDownloader() {
-        toast("Checking the downloader…")
-        inBackground(false, "Couldn't update the downloader", { Engine.update(activity.applicationContext) }) {
-            toast(if (it) "Downloader updated" else "Downloader is already up to date")
+    private fun checkAppQuietly() {
+        inBackground(true, "", { AppUpdater.check() }) { release ->
+            Prefs.appCheckedAt = System.currentTimeMillis()
+            if (release != null && release.version != Prefs.skippedVersion) offer(release)
         }
     }
 

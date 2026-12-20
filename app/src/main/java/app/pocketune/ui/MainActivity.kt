@@ -177,8 +177,7 @@ class MainActivity : Activity() {
             val menu = PopupMenu(this, anchor)
             val actions = listOf<Pair<String, () -> Unit>>(
                 "Saved playlists" to { showPlaylists() },
-                "Check for app update" to { maintenance.checkForUpdate() },
-                "Update downloader" to { maintenance.updateDownloader() },
+                "Check for updates" to { maintenance.checkForUpdates() },
                 "Allow background playback" to { maintenance.allowBackground(askedByUser = true) },
             )
             actions.forEachIndexed { index, action -> menu.menu.add(0, index, index, action.first) }

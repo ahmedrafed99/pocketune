@@ -11,7 +11,7 @@ download `pocketune.apk` and open it.
 - **Playlists:** paste a public or unlisted playlist link. The **cloud** button at the top later fetches only new songs.
 - **Delete:** long-press a song.
 - **Effect:** tap the big button on the player to turn it on or off. Its **⋮** edits presets, renames the song and trims it.
-- **Menu ⋮:** check for an app update, update the downloader, allow background playback.
+- **Menu ⋮:** saved playlists, check for updates, allow background playback.
 
 ## Change the app
 Edit the code (for example with Claude Code on the web) and push to `main`. It is built, tested on an
