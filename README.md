@@ -16,6 +16,7 @@ download `pocketune.apk` and open it.
 ## Change the app
 Edit the code (for example with Claude Code on the web) and push to `main`. It is built, tested on an
 emulator and released automatically. The app then offers the update.
+See the [developer guide](docs/DEVELOPMENT.md) for building, testing, signing and releases.
 
 The signing key is stored in the repository secrets, and its backup in the git-ignored `secrets/` folder.
 Keep that backup: without the same key, a new version can't be installed over the old one.
