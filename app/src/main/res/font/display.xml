@@ -1,0 +1,4 @@
+<!-- Fraunces for headings, at a medium weight. -->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android">
+    <font android:font="@font/fraunces" android:fontStyle="normal" android:fontWeight="500" android:fontVariationSettings="'wght' 500" />
+</font-family>

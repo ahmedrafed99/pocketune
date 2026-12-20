@@ -53,7 +53,13 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         val open = adapter.open
         val songs = adapter.songs
 
-        view<TextView>(R.id.heading).text = open?.name ?: "Library"
+        view<TextView>(R.id.heading).apply {
+            text = open?.name ?: "Library"
+            // A playlist's name shares the line with the back button, so it gets less room.
+            textSize = if (open == null) 28f else 22f
+            setPaddingRelative(context.dp(if (open == null) 22 else 4), 0, 0, 0)
+        }
+        view<View>(R.id.add_button).visibility = shownIf(open == null)
         view<View>(R.id.back_button).visibility = shownIf(open != null)
         view<View>(R.id.sync_button).visibility = shownIf(SyncedLinks.all.isNotEmpty() && open == null)
         view<View>(R.id.tabs).visibility = shownIf(open == null)
@@ -152,8 +158,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     private fun mark(tab: Int, selected: Boolean) = view<TextView>(tab).run {
         setTextColor(context.getColor(if (selected) R.color.text else R.color.mute))
-        paint.isUnderlineText = selected
-        invalidate()
+        isSelected = selected
     }
 
     private fun shownIf(shown: Boolean) = if (shown) View.VISIBLE else View.GONE
