@@ -97,6 +97,7 @@ def main(apk):
     assert ".mp4" not in shell(f"ls {MUSIC}"), "the video was kept"
     time.sleep(3)
     shot("2-library")
+    assert 'text="3:00"' in screen(), "the song's length is missing"
 
     tap("testsong")
     wait_for("playback started", is_playing, 30)

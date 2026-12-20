@@ -1,6 +1,7 @@
 package app.pocketune.download
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -59,8 +60,21 @@ object Downloader {
                 file = target.name,
                 title = text("title").ifEmpty { target.nameWithoutExtension },
                 artist = text("artist").ifEmpty { text("uploader").removeSuffix(" - Topic") },
-                durationMs = (info.optDouble("duration", 0.0) * 1000).toLong(),
+                durationMs = (info.optDouble("duration", 0.0) * 1000).toLong().takeIf { it > 0 } ?: lengthOf(target),
             )
         )
+    }
+
+    /** For sites that don't say how long a song is. */
+    private fun lengthOf(file: File): Long {
+        val reader = MediaMetadataRetriever()
+        return try {
+            reader.setDataSource(file.path)
+            reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong() ?: 0
+        } catch (e: Exception) {
+            0
+        } finally {
+            reader.release()
+        }
     }
 }
