@@ -40,7 +40,7 @@ fun showSettingsSheet(activity: Activity, maintenance: Maintenance) {
     }
 
     sheet.section("Connect")
-    sheet.setting(R.drawable.ic_wifi, "PC control", if (RemoteAccess.enabled) "On" else "Off", "›") {
+    sheet.setting(R.drawable.ic_pc, "PC control", if (RemoteAccess.enabled) "On" else "Off", "›") {
         sheet.dismiss()
         showRemoteSheet(activity, maintenance)
     }

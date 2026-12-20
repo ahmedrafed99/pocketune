@@ -18,7 +18,7 @@ fun showRemoteSheet(activity: Activity, maintenance: Maintenance) {
     val sheet = Sheet(activity, "PC control")
     sheet.onBack { showSettingsSheet(activity, maintenance) }
 
-    val control = sheet.setting(R.drawable.ic_wifi, "Let Claude manage my music", "")
+    val control = sheet.setting(R.drawable.ic_pc, "Let Claude manage my music", "")
     val toggle = control.switch()
     val copy = TextView(sheet.context).apply {
         text = "Copy setup info"
