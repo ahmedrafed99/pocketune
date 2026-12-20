@@ -2,6 +2,7 @@ package app.pocketune
 
 import android.app.Application
 import app.pocketune.download.DownloadQueue
+import app.pocketune.effects.Presets
 import app.pocketune.library.Library
 import app.pocketune.player.Player
 import app.pocketune.util.Notifications
@@ -13,6 +14,7 @@ class App : Application() {
         Prefs.init(this)
         Notifications.init(this)
         Library.init(this)
+        Presets.init()
         DownloadQueue.init()
         Player.init(this)
     }

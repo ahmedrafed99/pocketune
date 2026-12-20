@@ -1,0 +1,35 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/trim"
+    style="@style/Panel">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <TextView style="@style/Heading" android:text="Trim" />
+
+            <Button android:id="@+id/trim_done" style="@style/Done" android:text="Cancel" />
+        </LinearLayout>
+
+        <TextView android:id="@+id/start_label" style="@style/Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" />
+        <SeekBar android:id="@+id/start" android:layout_width="match_parent" android:layout_height="36dp" android:progressTint="@color/accent" android:thumbTint="@color/accent" />
+        <Button android:id="@+id/start_here" style="@style/Action" android:layout_marginTop="0dp" />
+
+        <TextView android:id="@+id/end_label" style="@style/Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" />
+        <SeekBar android:id="@+id/end" android:layout_width="match_parent" android:layout_height="36dp" android:progressTint="@color/accent" android:thumbTint="@color/accent" />
+        <Button android:id="@+id/end_here" style="@style/Action" android:layout_marginTop="0dp" />
+
+        <Button android:id="@+id/trim_play" style="@style/Action" android:layout_marginTop="20dp" android:text="▶ Play from the start point" />
+        <Button android:id="@+id/trim_skip" style="@style/Action" android:text="Skip only (can be undone)" />
+        <Button android:id="@+id/trim_new" style="@style/Action" android:text="Save as new song" />
+        <Button android:id="@+id/trim_replace" style="@style/Action" android:text="Replace this song" />
+        <Button android:id="@+id/trim_restore" style="@style/Action" android:text="Restore the whole song" />
+    </LinearLayout>
+</ScrollView>

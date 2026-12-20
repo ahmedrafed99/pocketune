@@ -1,0 +1,62 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/effects"
+    style="@style/Panel">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical">
+
+            <TextView style="@style/Heading" android:text="Effect" />
+
+            <Button android:id="@+id/effects_done" style="@style/Done" android:text="Done" />
+        </LinearLayout>
+
+        <!-- One button per preset, filled in by EffectPanel. -->
+        <LinearLayout
+            android:id="@+id/presets"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button android:id="@+id/preset_new" style="@style/Action" android:text="＋ New preset" />
+
+        <TextView style="@style/Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="Preset name" />
+
+        <EditText
+            android:id="@+id/preset_name"
+            style="@style/Field"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/card"
+            android:inputType="textCapSentences"
+            android:paddingHorizontal="14dp" />
+
+        <LinearLayout
+            android:id="@+id/knobs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button android:id="@+id/preset_delete" style="@style/Action" android:text="Delete this preset" />
+
+        <TextView style="@style/Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:text="Song name" />
+
+        <EditText
+            android:id="@+id/song_name"
+            style="@style/Field"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/card"
+            android:inputType="textCapSentences"
+            android:paddingHorizontal="14dp" />
+
+        <Button android:id="@+id/trim_open" style="@style/Action" android:text="✂ Trim song" />
+    </LinearLayout>
+</ScrollView>

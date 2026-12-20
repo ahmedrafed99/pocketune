@@ -1,12 +1,16 @@
 package app.pocketune.ui
 
 import android.app.Activity
+import android.content.res.ColorStateList
 import android.view.View
+import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import app.pocketune.R
+import app.pocketune.effects.Presets
+import app.pocketune.library.Library
 import app.pocketune.player.Player
 import app.pocketune.player.PlayerService
 import app.pocketune.player.Repeat
@@ -19,8 +23,21 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
     private val miniProgress = view<ProgressBar>(R.id.mini_progress)
     private val seek = view<SeekBar>(R.id.seek)
     private var dragging = false
+    private val trim = TrimPanel(activity)
+    private val effects = EffectPanel(activity) { trim.open() }
 
     val isOpen get() = screen.visibility == View.VISIBLE
+
+    /** Closes whatever is on top. Returns false if nothing was open. */
+    fun back(): Boolean {
+        when {
+            trim.isOpen -> trim.close()
+            effects.isOpen -> effects.close()
+            isOpen -> open(false)
+            else -> return false
+        }
+        return true
+    }
 
     init {
         mini.setOnClickListener { open(true) }
@@ -28,6 +45,13 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         listOf(R.id.mini_previous, R.id.previous).forEach { command(it, PlayerService.PREVIOUS) }
         listOf(R.id.mini_toggle, R.id.toggle).forEach { command(it, PlayerService.TOGGLE) }
         listOf(R.id.mini_next, R.id.next).forEach { command(it, PlayerService.NEXT) }
+        view<View>(R.id.effect).setOnClickListener {
+            Player.current?.let { track ->
+                Library.update(track.copy(effectOn = !track.effectOn))
+                Player.applySound()
+            }
+        }
+        view<View>(R.id.effect_options).setOnClickListener { effects.open() }
         view<View>(R.id.shuffle).setOnClickListener { Player.toggleShuffle() }
         view<View>(R.id.repeat).setOnClickListener { Player.cycleRepeat() }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -63,6 +87,14 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         val icon = if (Player.playing) R.drawable.ic_pause else R.drawable.ic_play
         view<ImageButton>(R.id.mini_toggle).setImageResource(icon)
         view<ImageButton>(R.id.toggle).setImageResource(icon)
+        view<Button>(R.id.effect).apply {
+            val state = if (track.effectOn) "On" else "Off · tap to turn on"
+            text = "${Presets.get(track.preset).name}\n$state"
+            backgroundTintList = if (track.effectOn) ColorStateList.valueOf(activity.getColor(R.color.accent)) else null
+            setTextColor(activity.getColor(if (track.effectOn) R.color.background else R.color.text))
+        }
+        view<ImageButton>(R.id.effect_options)
+            .setColorFilter(activity.getColor(if (track.effectOn) R.color.background else R.color.text))
         tint(R.id.shuffle, Player.shuffle)
         tint(R.id.repeat, Player.repeat != Repeat.OFF)
         view<ImageButton>(R.id.repeat)
@@ -79,6 +111,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         seek.max = duration
         if (dragging) return
         seek.progress = position
+        trim.tick()
         view<TextView>(R.id.elapsed).text = time(position.toLong())
         view<TextView>(R.id.total).text = time(duration.toLong())
     }

@@ -105,7 +105,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         when {
-            playing.isOpen -> playing.open(false)
+            playing.back() -> Unit
             search.visibility == View.VISIBLE -> toggleSearch()
             // Leave without destroying, so music and downloads carry on.
             else -> moveTaskToBack(true)

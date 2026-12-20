@@ -13,6 +13,7 @@ object Prefs {
 
     var track by StringPref("track")
     var search by StringPref("search")
+    var presets by StringPref("presets")
     var pendingLinks: Set<String>
         get() = store.getStringSet("pending", emptySet())!!.toSet()
         set(value) = store.edit().putStringSet("pending", value).apply()

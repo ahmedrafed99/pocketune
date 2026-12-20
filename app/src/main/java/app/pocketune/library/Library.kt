@@ -6,7 +6,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-data class Track(val file: String, val title: String, val artist: String, val durationMs: Long)
+data class Track(
+    val file: String,
+    val title: String,
+    val artist: String,
+    val durationMs: Long,
+    val preset: Int = 0,
+    val effectOn: Boolean = false,
+    val startMs: Long = 0,
+    /** 0 means "to the end". */
+    val endMs: Long = 0,
+)
 
 /** The downloaded songs, newest first, with their details kept in one JSON index. */
 object Library {
@@ -25,7 +35,10 @@ object Library {
         tracks = runCatching {
             val array = JSONArray(index.readText())
             (0 until array.length()).map { array.getJSONObject(it) }.map {
-                Track(it.getString("file"), it.getString("title"), it.getString("artist"), it.getLong("duration"))
+                Track(
+                    it.getString("file"), it.getString("title"), it.getString("artist"), it.getLong("duration"),
+                    it.optInt("preset"), it.optBoolean("effectOn"), it.optLong("start"), it.optLong("end"),
+                )
             }
         }.getOrDefault(emptyList()).filter { fileOf(it).exists() }
     }
@@ -37,10 +50,21 @@ object Library {
     @Synchronized
     fun add(track: Track) = save(listOf(track) + tracks.filter { it.file != track.file })
 
+    /** Saves new details of a song, keeping its place in the list. */
+    @Synchronized
+    fun update(track: Track) = save(tracks.map { if (it.file == track.file) track else it })
+
+    /** Puts [new] where [old] was and deletes the old audio. */
+    @Synchronized
+    fun replace(old: Track, new: Track) {
+        if (old.file != new.file) fileOf(old).delete()
+        save(tracks.map { if (it.file == old.file) new else it })
+    }
+
     @Synchronized
     fun remove(track: Track) {
         fileOf(track).delete()
-        save(tracks - track)
+        save(tracks.filter { it.file != track.file })
     }
 
     private fun save(updated: List<Track>) {
@@ -50,6 +74,8 @@ object Library {
             array.put(
                 JSONObject().put("file", it.file).put("title", it.title)
                     .put("artist", it.artist).put("duration", it.durationMs)
+                    .put("preset", it.preset).put("effectOn", it.effectOn)
+                    .put("start", it.startMs).put("end", it.endMs)
             )
         }
         val temp = File(index.path + ".tmp")

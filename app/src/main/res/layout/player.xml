@@ -46,11 +46,32 @@
         <TextView android:id="@+id/total" style="@style/Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" />
     </LinearLayout>
 
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:paddingHorizontal="12dp">
+
+        <Button
+            android:id="@+id/effect"
+            style="@style/Action"
+            android:layout_height="96dp"
+            android:layout_marginTop="0dp"
+            android:textSize="19sp" />
+
+        <ImageButton
+            android:id="@+id/effect_options"
+            style="@style/Button"
+            android:layout_gravity="end"
+            android:contentDescription="Effect options"
+            android:src="@drawable/ic_more" />
+    </FrameLayout>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:paddingVertical="20dp">
+        android:paddingVertical="16dp">
 
         <ImageButton android:id="@+id/shuffle" style="@style/Button" android:layout_marginEnd="14dp" android:contentDescription="Shuffle" android:src="@drawable/ic_shuffle" />
         <ImageButton android:id="@+id/previous" style="@style/Button" android:contentDescription="Previous" android:src="@drawable/ic_previous" />

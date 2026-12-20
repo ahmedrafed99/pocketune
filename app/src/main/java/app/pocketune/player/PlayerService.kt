@@ -79,7 +79,7 @@ class PlayerService : Service() {
                 .setState(
                     if (Player.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                     Player.positionMs.toLong(),
-                    if (Player.playing) 1f else 0f,
+                    if (Player.playing) Player.speed else 0f,
                 )
                 .build()
         )

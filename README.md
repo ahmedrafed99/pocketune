@@ -9,6 +9,7 @@ download `pocketune.apk` and open it.
 ## Use
 - **Add a song:** share a video to Pocketune, or copy its link and tap **＋ Add**.
 - **Delete:** long-press a song.
+- **Effect:** tap the big button on the player to turn it on or off. Its **⋮** edits presets, renames the song and trims it.
 - **Menu ⋮:** check for an app update, update the downloader, allow background playback.
 
 ## Change the app

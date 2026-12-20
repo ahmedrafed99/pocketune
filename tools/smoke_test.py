@@ -117,6 +117,22 @@ def main(apk):
     tap("testsong", last=True)  # the bottom bar
     time.sleep(1)
     shot("4-player")
+
+    tap("Slowed \\+ reverb[^\"]*")
+    shell("input keyevent KEYCODE_MEDIA_PLAY")
+    wait_for("slowed playback", lambda: "speed=0.85" in shell("dumpsys media_session"), 20)
+    shot("5-effect")
+    shell("input keyevent KEYCODE_MEDIA_PAUSE")
+    tap("Effect options")
+    shot("6-effect-options")
+    shell("input swipe 6 560 6 80 300")
+    tap(".*Trim song")
+    time.sleep(1)
+    tap("Set start to where.*")
+    shot("7-trim")
+    tap("Save as new song")
+    wait_for("trimmed copy saved", lambda: "-cut" in shell(f"ls {MUSIC}"), 60)
+    assert len(shell(f"ls {MUSIC}").split()) == 2, "expected the original and the copy"
     print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")
 
