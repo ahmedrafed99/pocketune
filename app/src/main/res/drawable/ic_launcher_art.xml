@@ -13,9 +13,9 @@
                 <gradient android:startColor="#F8E3A3" android:endColor="#B98A32" android:startX="17" android:startY="17" android:endX="83" android:endY="83" />
             </aapt:attr>
         </path>
-        <path android:pathData="M46,30v29a9,8 0,1 1,-4 -6V30q14,3 20,14 -8,-6 -16,-6z">
+        <path android:pathData="M51,31v29a9,8 0,1 1,-4 -6V31q14,3 20,14 -8,-6 -16,-6z">
             <aapt:attr name="android:fillColor">
-                <gradient android:startColor="#F8E3A3" android:endColor="#B98A32" android:startX="33" android:startY="30" android:endX="62" android:endY="67" />
+                <gradient android:startColor="#F8E3A3" android:endColor="#B98A32" android:startX="38" android:startY="31" android:endX="67" android:endY="68" />
             </aapt:attr>
         </path>
     </group>
