@@ -26,7 +26,7 @@ class PlaylistDeletion(playlist: Playlist) {
     val note = if (doomed.isEmpty()) "Its songs stay on your phone" else "Also deletes its ${songCount(doomed.size)}"
     val message = if (doomed.isEmpty()) "Delete this playlist? Its songs stay on your phone."
     else buildString {
-        append("Delete this playlist AND these ${songCount(doomed.size)} from your phone?\n")
+        append("Delete this playlist AND ${songCount(doomed.size)} from your phone?\n")
         doomed.take(LISTED).forEach { append("\n• ${it.title}") }
         if (doomed.size > LISTED) append("\n…and ${doomed.size - LISTED} more")
     }
