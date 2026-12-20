@@ -9,6 +9,8 @@ fun time(ms: Long): String {
     return String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)
 }
 
+fun songCount(count: Int) = "$count ${if (count == 1) "song" else "songs"}"
+
 fun details(track: Track): String {
     val file = Library.fileOf(track)
     val size = String.format(Locale.US, "%.1f MB", file.length() / 1_000_000.0)

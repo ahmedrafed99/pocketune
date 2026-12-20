@@ -1,9 +1,9 @@
 package app.pocketune.ui
 
 import android.app.Activity
-import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.View
-import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.SeekBar
@@ -11,6 +11,7 @@ import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.effects.Presets
 import app.pocketune.library.Library
+import app.pocketune.library.Playlists
 import app.pocketune.player.Player
 import app.pocketune.player.PlayerService
 import app.pocketune.player.Repeat
@@ -42,7 +43,8 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
     init {
         mini.setOnClickListener { open(true) }
         view<View>(R.id.close).setOnClickListener { open(false) }
-        listOf(R.id.mini_previous, R.id.previous).forEach { command(it, PlayerService.PREVIOUS) }
+        view<View>(R.id.song_options).setOnClickListener { Player.current?.let { showSongSheet(activity, it) } }
+        command(R.id.previous, PlayerService.PREVIOUS)
         listOf(R.id.mini_toggle, R.id.toggle).forEach { command(it, PlayerService.TOGGLE) }
         listOf(R.id.mini_next, R.id.next).forEach { command(it, PlayerService.NEXT) }
         view<View>(R.id.effect).setOnClickListener {
@@ -75,7 +77,6 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
     fun refresh() {
         val track = Player.current
         mini.visibility = if (track == null) View.GONE else View.VISIBLE
-        miniProgress.visibility = mini.visibility
         if (track == null) {
             screen.visibility = View.GONE
             return
@@ -83,23 +84,36 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         view<TextView>(R.id.mini_title).text = track.title
         view<TextView>(R.id.mini_artist).text = track.artist
         view<TextView>(R.id.title).text = track.title
-        view<TextView>(R.id.details).text = details(track)
+        view<TextView>(R.id.details).text = track.artist
+        view<TextView>(R.id.playing_from).text = "Playing from ${Playlists.find(Prefs.queue)?.name ?: "Library"}"
+        view<CoverView>(R.id.mini_cover).show(listOf(track))
+        val cover = view<CoverView>(R.id.cover)
+        cover.show(listOf(track))
+        shade(cover.tint)
         val icon = if (Player.playing) R.drawable.ic_pause else R.drawable.ic_play
         view<ImageButton>(R.id.mini_toggle).setImageResource(icon)
         view<ImageButton>(R.id.toggle).setImageResource(icon)
-        view<Button>(R.id.effect).apply {
-            val state = if (track.effectOn) "On" else "Off · tap to turn on"
-            text = "${Presets.get(track.preset).name}\n$state"
-            backgroundTintList = if (track.effectOn) ColorStateList.valueOf(activity.getColor(R.color.accent)) else null
-            setTextColor(activity.getColor(if (track.effectOn) R.color.background else R.color.text))
+        view<TextView>(R.id.effect).apply {
+            text = "${Presets.get(track.preset).name} · ${if (track.effectOn) "On" else "Off"}"
+            setBackgroundResource(if (track.effectOn) R.drawable.pill_solid else R.drawable.pill)
+            val color = activity.getColor(if (track.effectOn) R.color.on_accent else R.color.text)
+            setTextColor(color)
+            compoundDrawablesRelative[0]?.mutate()?.setTint(color)
         }
-        view<ImageButton>(R.id.effect_options)
-            .setColorFilter(activity.getColor(if (track.effectOn) R.color.background else R.color.text))
         tint(R.id.shuffle, Player.shuffle)
         tint(R.id.repeat, Player.repeat != Repeat.OFF)
         view<ImageButton>(R.id.repeat)
             .setImageResource(if (Player.repeat == Repeat.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
         tick()
+    }
+
+    /** Tints the top of the player with the cover's colour, kept dark so text stays readable. */
+    private fun shade(cover: Int?) {
+        val base = activity.getColor(R.color.background)
+        val color = cover ?: activity.getColor(R.color.card)
+        fun mix(channel: (Int) -> Int) = (channel(color) * 35 + channel(base) * 65) / 100
+        val top = Color.rgb(mix(Color::red), mix(Color::green), mix(Color::blue))
+        screen.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(top, base, base))
     }
 
     /** Updates just the position, a few times a second while visible. */

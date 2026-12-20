@@ -4,8 +4,10 @@ import android.content.Context
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
+import app.pocketune.library.Covers
 import app.pocketune.library.Library
 import app.pocketune.library.Playlists
+import app.pocketune.library.SyncedLinks
 import app.pocketune.library.Track
 import app.pocketune.library.Trimmer
 import app.pocketune.util.Prefs
@@ -20,7 +22,7 @@ object Downloader {
     /** Returns how many songs were added. Songs already in the library are skipped. */
     fun download(context: Context, url: String, onUpdate: () -> Unit): Int {
         val partial = File(Library.musicDir.parentFile, "partial/${url.hashCode()}").apply { mkdirs() }
-        val deleted = if (Playlists.isPlaylist(url)) Prefs.deletedSongs else emptySet()
+        val deleted = if (SyncedLinks.isPlaylist(url)) Prefs.deletedSongs else emptySet()
         val have = Library.tracks.map { Library.sourceOf(it) } + deleted
         val archive = File(partial, "have.txt").apply { writeText(have.joinToString("") { "$it\n" }) }
         var added = 0
@@ -39,14 +41,14 @@ object Downloader {
         request.addCommands(
             listOf(
                 "--print", "before_dl:$NAME%(.{title,playlist_title,playlist_index,n_entries})j",
-                "--print", "after_move:$DONE%(.{title,uploader,artist,duration,filepath})j",
+                "--print", "after_move:$DONE%(.{title,uploader,artist,duration,filepath,thumbnail})j",
             )
         )
         YoutubeDL.execute(request, url, false) { percent, _, line ->
             runCatching {
                 when {
                     line.startsWith(NAME) -> starting(url, JSONObject(line.removePrefix(NAME)))
-                    line.startsWith(DONE) -> if (keep(JSONObject(line.removePrefix(DONE)))) added++
+                    line.startsWith(DONE) -> if (keep(url, JSONObject(line.removePrefix(DONE)))) added++
                     percent >= 0 -> DownloadQueue.update(url) {
                         it.copy(progress = percent.toInt(), status = "${it.count}${percent.toInt()}%")
                     }
@@ -61,27 +63,28 @@ object Downloader {
     private fun starting(url: String, info: JSONObject) {
         val total = info.optInt("n_entries")
         val count = if (total > 1) "${info.optInt("playlist_index")} of $total · " else ""
-        if (Playlists.isPlaylist(url)) {
-            Playlists.save(url, if (info.isNull("playlist_title")) url else info.optString("playlist_title", url))
+        if (SyncedLinks.isPlaylist(url)) {
+            SyncedLinks.save(url,if (info.isNull("playlist_title")) url else info.optString("playlist_title", url))
         }
         DownloadQueue.update(url) {
             it.copy(title = info.optString("title"), progress = 0, count = count, status = "${count}0%")
         }
     }
 
-    private fun keep(info: JSONObject): Boolean {
+    private fun keep(url: String, info: JSONObject): Boolean {
         fun text(key: String) = if (info.isNull(key)) "" else info.optString(key)
         val audio = AudioOnly.from(File(info.getString("filepath")))
         val target = File(Library.musicDir, audio.name)
         if (!audio.renameTo(target)) return false
-        Library.add(
-            Track(
-                file = target.name,
-                title = text("title").ifEmpty { target.nameWithoutExtension },
-                artist = text("artist").ifEmpty { text("uploader").removeSuffix(" - Topic") },
-                durationMs = (info.optDouble("duration", 0.0) * 1000).toLong().takeIf { it > 0 } ?: Trimmer.lengthOf(target),
-            )
+        val track = Track(
+            file = target.name,
+            title = text("title").ifEmpty { target.nameWithoutExtension },
+            artist = text("artist").ifEmpty { text("uploader").removeSuffix(" - Topic") },
+            durationMs = (info.optDouble("duration", 0.0) * 1000).toLong().takeIf { it > 0 } ?: Trimmer.lengthOf(target),
         )
+        text("thumbnail").takeIf { it.isNotEmpty() }?.let { Covers.save(track, it) }
+        Library.add(track)
+        SyncedLinks.all.firstOrNull { it.url == url }?.let { Playlists.addFromLink(url, it.name, track.file) }
         return true
     }
 }

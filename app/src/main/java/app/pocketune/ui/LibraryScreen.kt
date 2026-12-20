@@ -1,0 +1,164 @@
+package app.pocketune.ui
+
+import android.app.Activity
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.ListView
+import android.widget.TextView
+import app.pocketune.R
+import app.pocketune.download.DownloadService
+import app.pocketune.download.Job
+import app.pocketune.library.Playlist
+import app.pocketune.library.Playlists
+import app.pocketune.library.SyncedLinks
+import app.pocketune.library.Track
+import app.pocketune.player.PlayerService
+import app.pocketune.util.Prefs
+
+/** The main screen: the Songs and Playlists tabs, search, and the list. */
+class LibraryScreen(private val activity: Activity, private val onPlay: () -> Unit) {
+    private val list = view<ListView>(R.id.list)
+    private val search = view<EditText>(R.id.search)
+    private val adapter = SongAdapter(activity)
+
+    init {
+        list.adapter = adapter
+        list.emptyView = view(R.id.empty)
+
+        search.setText(Prefs.search)
+        search.visibility = if (Prefs.search.isEmpty()) View.GONE else View.VISIBLE
+        adapter.query = Prefs.search
+        search.addTextChangedListener(afterTyping {
+            Prefs.search = it
+            adapter.query = it
+        })
+
+        click(R.id.tab_songs) { showTab(playlists = false) }
+        click(R.id.tab_playlists) { showTab(playlists = true) }
+        click(R.id.back_button) { openPlaylist("") }
+        click(R.id.search_button) { toggleSearch() }
+        click(R.id.play_all) { playAll(shuffled = false) }
+        click(R.id.shuffle_all) { playAll(shuffled = true) }
+        list.setOnItemClickListener { _, _, position, _ -> tap(adapter.getItem(position)) }
+        list.setOnItemLongClickListener { _, _, position, _ -> hold(adapter.getItem(position)) }
+
+        refresh()
+        list.setSelectionFromTop(Prefs.scrollIndex, Prefs.scrollOffset)
+    }
+
+    fun refresh() {
+        adapter.refresh()
+        val playlists = Prefs.playlistsTab
+        val open = adapter.open
+        val songs = adapter.songs
+
+        view<TextView>(R.id.heading).text = open?.name ?: "Library"
+        view<View>(R.id.back_button).visibility = shownIf(open != null)
+        view<View>(R.id.sync_button).visibility = shownIf(SyncedLinks.all.isNotEmpty() && open == null)
+        view<View>(R.id.tabs).visibility = shownIf(open == null)
+        mark(R.id.tab_songs, !playlists)
+        mark(R.id.tab_playlists, playlists)
+        view<TextView>(R.id.count).text = if (playlists && open == null) {
+            val count = Playlists.all.size
+            "$count ${if (count == 1) "playlist" else "playlists"}"
+        } else {
+            val minutes = songs.sumOf { it.durationMs } / 60_000
+            "${songCount(songs.size)}, $minutes min"
+        }
+        view<View>(R.id.play_actions).visibility = shownIf(songs.isNotEmpty())
+        view<TextView>(R.id.empty).text = when {
+            Prefs.search.isNotEmpty() -> "Nothing matches your search."
+            open != null -> "This playlist is empty.\nPress and hold a song to add it."
+            else -> "No songs yet.\nShare a video to Pocketune, or tap + above."
+        }
+    }
+
+    fun saveScroll() {
+        Prefs.scrollIndex = list.firstVisiblePosition
+        Prefs.scrollOffset = list.getChildAt(0)?.let { it.top - list.paddingTop } ?: 0
+    }
+
+    /** Closes search or an open playlist. Returns false if there was nothing to close. */
+    fun back(): Boolean {
+        when {
+            search.visibility == View.VISIBLE -> toggleSearch()
+            adapter.open != null -> openPlaylist("")
+            else -> return false
+        }
+        return true
+    }
+
+    /** New downloads show up on the Songs tab. */
+    fun showSongs() = showTab(playlists = false)
+
+    private fun showTab(playlists: Boolean) {
+        Prefs.playlistsTab = playlists
+        openPlaylist("")
+    }
+
+    private fun openPlaylist(id: String) {
+        Prefs.openPlaylist = id
+        refresh()
+        list.setSelection(0)
+    }
+
+    private fun playAll(shuffled: Boolean) {
+        PlayerService.send(activity, PlayerService.PLAY_ALL) {
+            putExtra(PlayerService.QUEUE, adapter.open?.id.orEmpty())
+            putExtra(PlayerService.SHUFFLE, shuffled)
+        }
+        onPlay()
+    }
+
+    private fun tap(item: Any) {
+        when (item) {
+            is Track -> {
+                PlayerService.send(activity, PlayerService.OPEN) {
+                    putExtra(PlayerService.FILE, item.file)
+                    putExtra(PlayerService.QUEUE, adapter.open?.id.orEmpty())
+                }
+                onPlay()
+            }
+            is Playlist -> openPlaylist(item.id)
+            is NewPlaylist -> askName(activity, "New playlist") { Playlists.create(it) }
+            is Job -> when {
+                item.error != null -> DownloadService.add(activity, item.url)
+                item.waitingForWifi -> DownloadService.downloadNow(activity, item.url)
+            }
+        }
+    }
+
+    private fun hold(item: Any): Boolean {
+        when (item) {
+            is Track -> showSongSheet(activity, item)
+            is Playlist -> showPlaylistSheet(activity, item)
+            else -> return false
+        }
+        return true
+    }
+
+    private fun toggleSearch() {
+        val show = search.visibility != View.VISIBLE
+        search.visibility = shownIf(show)
+        if (show) {
+            search.requestFocus()
+            activity.getSystemService(InputMethodManager::class.java).showSoftInput(search, 0)
+        } else {
+            search.setText("")
+            activity.hideKeyboard(search)
+        }
+    }
+
+    private fun mark(tab: Int, selected: Boolean) = view<TextView>(tab).run {
+        setTextColor(context.getColor(if (selected) R.color.text else R.color.mute))
+        paint.isUnderlineText = selected
+        invalidate()
+    }
+
+    private fun shownIf(shown: Boolean) = if (shown) View.VISIBLE else View.GONE
+
+    private fun click(id: Int, action: () -> Unit) = view<View>(id).setOnClickListener { action() }
+
+    private fun <T : View> view(id: Int): T = activity.findViewById(id)
+}

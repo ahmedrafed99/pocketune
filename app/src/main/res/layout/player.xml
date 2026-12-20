@@ -7,27 +7,61 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <ImageButton android:id="@+id/close" style="@style/Button" android:contentDescription="Close player" android:src="@drawable/ic_down" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical">
 
-    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+        <ImageButton android:id="@+id/close" style="@style/Button" android:contentDescription="Close player" android:src="@drawable/ic_down" />
+
+        <TextView
+            android:id="@+id/playing_from"
+            style="@style/Sub"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:singleLine="true" />
+
+        <ImageButton android:id="@+id/song_options" style="@style/Button" android:contentDescription="Song options" android:src="@drawable/ic_more" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp">
+
+        <app.pocketune.ui.CoverView
+            android:id="@+id/cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:maxLines="3"
-        android:paddingHorizontal="12dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/fraunces"
+        android:maxLines="2"
+        android:paddingHorizontal="14dp"
         android:textColor="@color/text"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:textSize="24sp" />
 
     <TextView
         android:id="@+id/details"
         style="@style/Sub"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingHorizontal="12dp"
-        android:paddingBottom="24dp" />
+        android:ellipsize="end"
+        android:paddingHorizontal="14dp"
+        android:paddingBottom="10dp"
+        android:singleLine="true"
+        android:textSize="14sp" />
 
     <SeekBar
         android:id="@+id/seek"
@@ -35,7 +69,7 @@
         android:layout_height="32dp"
         android:progressBackgroundTint="@color/mute"
         android:progressTint="@color/accent"
-        android:thumbTint="@color/accent" />
+        android:thumbTint="@color/text" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -46,37 +80,36 @@
         <TextView android:id="@+id/total" style="@style/Sub" android:layout_width="wrap_content" android:layout_height="wrap_content" />
     </LinearLayout>
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:paddingHorizontal="12dp">
+        android:gravity="center"
+        android:paddingVertical="10dp">
 
-        <Button
-            android:id="@+id/effect"
-            style="@style/Action"
-            android:layout_height="96dp"
-            android:layout_marginTop="0dp"
-            android:textSize="19sp" />
-
-        <ImageButton
-            android:id="@+id/effect_options"
-            style="@style/Button"
-            android:layout_gravity="end"
-            android:contentDescription="Effect options"
-            android:src="@drawable/ic_more" />
-    </FrameLayout>
+        <ImageButton android:id="@+id/shuffle" style="@style/Button" android:layout_marginEnd="8dp" android:contentDescription="Shuffle" android:src="@drawable/ic_shuffle" />
+        <ImageButton android:id="@+id/previous" style="@style/Button" android:contentDescription="Previous" android:src="@drawable/ic_previous" />
+        <ImageButton android:id="@+id/toggle" style="@style/PlayButton" android:layout_width="68dp" android:layout_height="68dp" android:layout_marginHorizontal="14dp" android:contentDescription="Play or pause" />
+        <ImageButton android:id="@+id/next" style="@style/Button" android:contentDescription="Next" android:src="@drawable/ic_next" />
+        <ImageButton android:id="@+id/repeat" style="@style/Button" android:layout_marginStart="8dp" android:contentDescription="Repeat" android:src="@drawable/ic_repeat" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:paddingVertical="16dp">
+        android:paddingBottom="6dp">
 
-        <ImageButton android:id="@+id/shuffle" style="@style/Button" android:layout_marginEnd="14dp" android:contentDescription="Shuffle" android:src="@drawable/ic_shuffle" />
-        <ImageButton android:id="@+id/previous" style="@style/Button" android:contentDescription="Previous" android:src="@drawable/ic_previous" />
-        <ImageButton android:id="@+id/toggle" style="@style/PlayButton" android:layout_width="72dp" android:layout_height="72dp" android:layout_marginHorizontal="14dp" android:contentDescription="Play or pause" />
-        <ImageButton android:id="@+id/next" style="@style/Button" android:contentDescription="Next" android:src="@drawable/ic_next" />
-        <ImageButton android:id="@+id/repeat" style="@style/Button" android:layout_marginStart="14dp" android:contentDescription="Repeat" android:src="@drawable/ic_repeat" />
+        <TextView
+            android:id="@+id/effect"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:background="@drawable/pill"
+            android:drawablePadding="8dp"
+            android:drawableStart="@drawable/ic_wave"
+            android:gravity="center"
+            android:paddingHorizontal="18dp"
+            android:textSize="14sp" />
+
+        <ImageButton android:id="@+id/effect_options" style="@style/Button" android:contentDescription="Effect options" android:src="@drawable/ic_more" />
     </LinearLayout>
 </LinearLayout>

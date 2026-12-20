@@ -1,17 +1,28 @@
 <resources>
-    <!-- Design A, ice blue. -->
-    <color name="background">#000000</color>
-    <color name="card">#181818</color>
-    <color name="text">#EEEEEE</color>
-    <color name="mute">#8A8A8A</color>
-    <color name="accent">#5AB8FF</color>
+    <!-- Warm black with champagne gold, to match the icon. -->
+    <color name="background">#0E0D0C</color>
+    <color name="card">#1A1816</color>
+    <color name="line">#2E2A26</color>
+    <color name="text">#F3EEE5</color>
+    <color name="mute">#968E82</color>
+    <color name="accent">#DCB873</color>
+    <color name="accent_deep">#B98A32</color>
+    <color name="on_accent">#16120A</color>
     <color name="icon_background">#101010</color>
 
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorBackgroundFloating">@color/card</item>
+        <item name="android:fontFamily">@font/manrope</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>
+    </style>
+
+    <style name="SheetDialog" parent="android:Theme.Material.Dialog">
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:windowNoTitle">true</item>
     </style>
 
     <style name="Field">
@@ -25,13 +36,24 @@
     <style name="Title">
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">15sp</item>
+        <item name="android:fontVariationSettings">\'wght\' 600</item>
         <item name="android:singleLine">true</item>
         <item name="android:ellipsize">end</item>
     </style>
 
     <style name="Sub">
         <item name="android:textColor">@color/mute</item>
-        <item name="android:textSize">12sp</item>
+        <item name="android:textSize">12.5sp</item>
+    </style>
+
+    <style name="Heading">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">@font/fraunces</item>
+        <item name="android:fontVariationSettings">\'wght\' 500</item>
     </style>
 
     <style name="Button">
@@ -40,6 +62,10 @@
         <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
         <item name="android:tint">@color/text</item>
         <item name="android:scaleType">center</item>
+    </style>
+
+    <style name="HeaderButton" parent="Button">
+        <item name="android:layout_width">44dp</item>
     </style>
 
     <style name="PlayButton" parent="Button">
@@ -55,7 +81,6 @@
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">15sp</item>
         <item name="android:textAllCaps">false</item>
-        <!-- No raised shadow: it would draw the button over the ⋮ placed on top of it. -->
         <item name="android:stateListAnimator">@null</item>
     </style>
 
@@ -67,25 +92,41 @@
         <item name="android:visibility">gone</item>
     </style>
 
-    <style name="Heading">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:textColor">@color/text</item>
-        <item name="android:textSize">22sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-
     <style name="Done" parent="Action">
         <item name="android:layout_width">96dp</item>
         <item name="android:layout_marginTop">0dp</item>
         <item name="android:textColor">@color/accent</item>
     </style>
 
+    <style name="Pill">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">46dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/pill</item>
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontVariationSettings">\'wght\' 700</item>
+    </style>
+
+    <style name="SolidPill" parent="Pill">
+        <item name="android:background">@drawable/pill_solid</item>
+        <item name="android:textColor">@color/on_accent</item>
+    </style>
+
+    <style name="Tab">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">42dp</item>
+        <item name="android:layout_marginEnd">22dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontVariationSettings">\'wght\' 700</item>
+    </style>
+
     <style name="Progress" parent="android:Widget.Material.ProgressBar.Horizontal">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">3dp</item>
+        <item name="android:layout_height">2dp</item>
         <item name="android:progressTint">@color/accent</item>
-        <item name="android:progressBackgroundTint">@color/card</item>
+        <item name="android:progressBackgroundTint">@color/line</item>
     </style>
 </resources>

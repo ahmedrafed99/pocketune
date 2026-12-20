@@ -7,7 +7,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import android.widget.Toast
-import app.pocketune.library.Playlists
+import app.pocketune.library.SyncedLinks
 import app.pocketune.util.mainThread
 import com.yausername.youtubedl_android.YoutubeDL
 import app.pocketune.util.Notifications
@@ -63,7 +63,7 @@ class DownloadService : Service() {
             var reason = errors.lastOrNull()?.removePrefix("ERROR:")?.trim()
                 ?: "Download failed. Check the link and your connection."
             // The rest of a playlist is saved; retrying only fetches what is missing.
-            if (Playlists.isPlaylist(job.url) && errors.isNotEmpty()) reason = "${errors.size} couldn't be downloaded. $reason"
+            if (SyncedLinks.isPlaylist(job.url) && errors.isNotEmpty()) reason = "${errors.size} couldn't be downloaded. $reason"
             DownloadQueue.update(job.url) { it.copy(error = reason) }
         }
     }
@@ -92,6 +92,12 @@ class DownloadService : Service() {
     companion object {
         fun add(context: Context, url: String) {
             DownloadQueue.add(url)
+            resume(context)
+        }
+
+        /** Downloads a waiting link even though this is not Wi-Fi. */
+        fun downloadNow(context: Context, url: String) {
+            DownloadQueue.update(url) { it.copy(allowMobile = true) }
             resume(context)
         }
 

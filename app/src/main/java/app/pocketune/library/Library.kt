@@ -62,6 +62,7 @@ object Library {
     @Synchronized
     fun replace(old: Track, new: Track) {
         if (old.file != new.file) fileOf(old).delete()
+        Playlists.moved(old.file, new.file)
         save(tracks.map { if (it.file == old.file) new else it })
     }
 
@@ -69,7 +70,10 @@ object Library {
     fun remove(track: Track) {
         fileOf(track).delete()
         Prefs.deletedSongs += sourceOf(track)
-        save(tracks.filter { it.file != track.file })
+        val remaining = tracks.filter { it.file != track.file }
+        Covers.forget(track, remaining)
+        Playlists.moved(track.file, null)
+        save(remaining)
     }
 
     private fun save(updated: List<Track>) {

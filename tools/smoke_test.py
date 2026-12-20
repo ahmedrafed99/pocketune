@@ -154,6 +154,18 @@ def main(apk):
     time.sleep(20)
     assert len(shell(f"ls {MUSIC}").split()) == 3, "sync downloaded a song again"
     shot("9-synced")
+    tap("Menu")
+    time.sleep(1)
+    assert 'text="Download on Wi-Fi only"' in screen(), "the settings are missing"
+    shot("10-settings")
+    shell("input keyevent KEYCODE_BACK")
+    tap("Playlists")
+    time.sleep(1)
+    assert 'text="Road mix"' in screen(), "the synced playlist is not listed"
+    shot("11-playlists")
+    tap("Road mix")
+    time.sleep(1)
+    shot("12-playlist-open")
     print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")
 

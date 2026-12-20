@@ -54,11 +54,13 @@ class Maintenance(private val activity: Activity) {
         }
     }
 
+    val backgroundAllowed: Boolean
+        get() = activity.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(activity.packageName)
+
     /** Some phones stop background apps unless they are excluded from battery saving. */
     @SuppressLint("BatteryLife")
     fun allowBackground(askedByUser: Boolean) {
-        val power = activity.getSystemService(PowerManager::class.java)
-        if (power.isIgnoringBatteryOptimizations(activity.packageName)) {
+        if (backgroundAllowed) {
             if (askedByUser) toast("Background playback is already allowed")
             return
         }

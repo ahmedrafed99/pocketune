@@ -7,11 +7,11 @@ Open the [latest release](https://github.com/ahmedrafed99/pocketune/releases/lat
 download `pocketune.apk` and open it.
 
 ## Use
-- **Add a song:** share a video to Pocketune, or copy its link and tap **＋ Add**.
-- **Playlists:** paste a public or unlisted playlist link. The **cloud** button at the top later fetches only new songs.
-- **Delete:** long-press a song.
-- **Effect:** tap the big button on the player to turn it on or off. Its **⋮** edits presets, renames the song and trims it.
-- **Menu ⋮:** saved playlists, check for updates, allow background playback.
+- **Add a song:** share a video to Pocketune, or copy its link and tap **+**.
+- **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
+- **Playlists:** make your own on the **Playlists** tab. Long-press a song to add it, or to delete it from the phone.
+- **Effect:** tap the pill on the player to turn it on or off. Its **⋯** edits presets, renames the song and trims it.
+- **Menu ⋯:** synced links, updates, background playback, Wi-Fi only downloads (on by default), storage used.
 
 ## Change the app
 Edit the code (for example with Claude Code on the web) and push to `main`. It is built, tested on an

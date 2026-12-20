@@ -41,7 +41,7 @@ Sources are in `app/src/main/java/app/pocketune/`.
 | Folder | What it holds |
 |---|---|
 | `download/` | yt-dlp setup and self-update, the download queue and its background service |
-| `library/` | Saved songs, playlists and trimming |
+| `library/` | Saved songs, cover pictures, the user's playlists (`Playlists`), synced online links (`SyncedLinks`) and trimming |
 | `player/` | Playback (Media3 ExoPlayer), notification and lock screen controls, bass and reverb processing |
 | `effects/` | Effect presets |
 | `media/` | Copying audio between files without re-encoding |
@@ -55,7 +55,7 @@ Things to know before changing code:
 
 - **The app ID is `app.pocketune`.** Changing it makes Android treat the result as a different app.
 - **Saved data must stay readable.** Users update in place, so a new version has to load what older ones saved
-  (`library.json` and the settings in `util/Prefs.kt`).
+  (`library.json` and the settings in `util/Prefs.kt`; synced links are saved under the older key `playlists`).
 - **File names identify songs.** Downloads are named `site-id.ext`, which is how songs already saved are skipped.
 - **Use the player from the main thread only.**
 - **The end-to-end test taps the screen by text and description.** If you rename or move a button, update
@@ -70,6 +70,8 @@ Things to know before changing code:
 3. Builds the phone APK and publishes release `v<run number>` (shown in the app as `1.<run number>`).
 
 A failure at any step means nothing is released. A newer push cancels a run still in progress.
+
+To build and test a branch without releasing it: `gh workflow run release.yml --ref <branch>`.
 
 If a run fails:
 

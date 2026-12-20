@@ -1,5 +1,6 @@
 package app.pocketune.download
 
+import app.pocketune.util.Network
 import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
 
@@ -11,7 +12,11 @@ data class Job(
     val error: String? = null,
     /** "3 of 40 · " while in a playlist. */
     val count: String = "",
-)
+    /** The user chose "Download now" for this one. */
+    val allowMobile: Boolean = false,
+) {
+    val waitingForWifi get() = error == null && !allowMobile && !Network.mayDownload()
+}
 
 /** Links being downloaded. Unfinished ones are remembered across restarts. */
 object DownloadQueue {
@@ -34,7 +39,8 @@ object DownloadQueue {
     @Synchronized
     fun update(url: String, change: (Job) -> Job) = set(jobs.map { if (it.url == url) change(it) else it })
 
-    fun next() = jobs.firstOrNull { it.error == null }
+    /** The next link that may be downloaded on the current connection. */
+    fun next() = jobs.firstOrNull { it.error == null && !it.waitingForWifi }
 
     fun contains(url: String) = jobs.any { it.url == url }
 

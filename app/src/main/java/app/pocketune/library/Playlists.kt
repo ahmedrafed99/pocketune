@@ -2,29 +2,76 @@ package app.pocketune.library
 
 import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
+import org.json.JSONArray
 import org.json.JSONObject
 
-data class Playlist(val url: String, val name: String)
+/** [link] is set when the playlist is filled by a synced online playlist. */
+data class Playlist(val id: String, val name: String, val files: List<String> = emptyList(), val link: String = "") {
+    /** Its songs in order, leaving out any that are gone. */
+    val tracks get() = files.mapNotNull { Library.find(it) }
+}
 
-/** Playlist links that were added, so they can be synced again. */
+/** The user's own groups of songs. A song can be in several. */
 object Playlists {
     val changed = Signal()
 
-    val all: List<Playlist>
-        get() = json().let { saved -> saved.keys().asSequence().map { Playlist(it, saved.getString(it)) }.toList() }
+    var all: List<Playlist> = emptyList()
+        private set
 
-    fun isPlaylist(url: String) = "/playlist" in url || "/sets/" in url
+    fun init() {
+        val array = JSONArray(Prefs.playlists.ifEmpty { "[]" })
+        all = (0 until array.length()).map { array.getJSONObject(it) }.map { saved ->
+            val files = saved.getJSONArray("files")
+            Playlist(
+                saved.getString("id"), saved.getString("name"),
+                (0 until files.length()).map { files.getString(it) }, saved.optString("link"),
+            )
+        }
+    }
+
+    fun find(id: String) = all.firstOrNull { it.id == id }
 
     @Synchronized
-    fun save(url: String, name: String) = store(json().put(url, name))
+    fun create(name: String): Playlist =
+        Playlist(System.currentTimeMillis().toString(), name).also { save(all + it) }
 
     @Synchronized
-    fun forget(url: String) = store(json().apply { remove(url) })
+    fun rename(id: String, name: String) = change(id) { it.copy(name = name) }
 
-    private fun json() = JSONObject(Prefs.playlists.ifEmpty { "{}" })
+    @Synchronized
+    fun delete(id: String) = save(all.filter { it.id != id })
 
-    private fun store(updated: JSONObject) {
-        Prefs.playlists = updated.toString()
+    /** Puts the song in the playlist, or takes it out if it is already there. */
+    @Synchronized
+    fun toggle(id: String, file: String) = change(id) {
+        it.copy(files = if (file in it.files) it.files - file else it.files + file)
+    }
+
+    /** Adds a newly downloaded song to the playlist that mirrors an online one. */
+    @Synchronized
+    fun addFromLink(link: String, name: String, file: String) {
+        val existing = all.firstOrNull { it.link == link }
+            ?: Playlist(System.currentTimeMillis().toString(), name, link = link).also { save(all + it) }
+        change(existing.id) { it.copy(files = it.files.filter { f -> f != file } + file) }
+    }
+
+    /** Follows a song to its new file, or drops it when [new] is null. */
+    @Synchronized
+    fun moved(old: String, new: String?) =
+        save(all.map { list -> list.copy(files = list.files.mapNotNull { if (it == old) new else it }) })
+
+    private fun change(id: String, edit: (Playlist) -> Playlist) = save(all.map { if (it.id == id) edit(it) else it })
+
+    private fun save(updated: List<Playlist>) {
+        all = updated
+        val array = JSONArray()
+        updated.forEach {
+            array.put(
+                JSONObject().put("id", it.id).put("name", it.name)
+                    .put("files", JSONArray(it.files)).put("link", it.link)
+            )
+        }
+        Prefs.playlists = array.toString()
         changed.emit()
     }
 }

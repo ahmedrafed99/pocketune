@@ -17,7 +17,14 @@ object Prefs {
     var pendingLinks: Set<String>
         get() = store.getStringSet("pending", emptySet())!!.toSet()
         set(value) = store.edit().putStringSet("pending", value).apply()
-    var playlists by StringPref("playlists")
+    var syncedLinks by StringPref("playlists")
+    var playlists by StringPref("userPlaylists")
+    /** The playlist being played; empty for the whole library. */
+    var queue by StringPref("queue")
+    /** The playlist being looked at; empty for the list of them. */
+    var openPlaylist by StringPref("openPlaylist")
+    var playlistsTab by BoolPref("playlistsTab")
+    var wifiOnly by BoolPref("wifiOnly", default = true)
     /** Songs the user deleted, so syncing a playlist doesn't bring them back. */
     var deletedSongs: Set<String>
         get() = store.getStringSet("deleted", emptySet())!!.toSet()
@@ -48,8 +55,8 @@ object Prefs {
         operator fun setValue(owner: Any, p: Any?, value: Long) = store.edit().putLong(key, value).apply()
     }
 
-    private class BoolPref(val key: String) {
-        operator fun getValue(owner: Any, p: Any?) = store.getBoolean(key, false)
+    private class BoolPref(val key: String, val default: Boolean = false) {
+        operator fun getValue(owner: Any, p: Any?) = store.getBoolean(key, default)
         operator fun setValue(owner: Any, p: Any?, value: Boolean) = store.edit().putBoolean(key, value).apply()
     }
 }

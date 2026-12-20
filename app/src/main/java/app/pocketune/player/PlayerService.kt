@@ -5,14 +5,17 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.IBinder
 import app.pocketune.R
+import app.pocketune.library.Covers
 import app.pocketune.library.Library
 import app.pocketune.util.Notifications
+import app.pocketune.util.Prefs
 
 /** Keeps music playing in the background and provides lock screen and headset controls. */
 class PlayerService : Service() {
@@ -37,7 +40,11 @@ class PlayerService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(Notifications.PLAYER_ID, notification())
         when (intent?.action) {
-            OPEN -> intent.getStringExtra(FILE)?.let { Library.find(it) }?.let { Player.open(it) }
+            OPEN -> intent.getStringExtra(FILE)?.let { Library.find(it) }?.let {
+                Prefs.queue = intent.getStringExtra(QUEUE).orEmpty()
+                Player.open(it)
+            }
+            PLAY_ALL -> Player.playAll(intent.getStringExtra(QUEUE).orEmpty(), intent.getBooleanExtra(SHUFFLE, false))
             TOGGLE -> Player.toggle()
             NEXT -> Player.next()
             PREVIOUS -> Player.previous()
@@ -59,6 +66,7 @@ class PlayerService : Service() {
                 .putString(MediaMetadata.METADATA_KEY_TITLE, track.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, track.artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, Player.durationMs.toLong())
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, BitmapFactory.decodeFile(Covers.fileOf(track).path))
                 .build()
         )
         session.setPlaybackState(
@@ -126,6 +134,9 @@ class PlayerService : Service() {
         const val SEEK = "seek"
         const val FILE = "file"
         const val POSITION = "position"
+        const val PLAY_ALL = "playAll"
+        const val QUEUE = "queue"
+        const val SHUFFLE = "shuffle"
 
         private fun intent(context: Context, action: String) =
             Intent(context, PlayerService::class.java).setAction(action)

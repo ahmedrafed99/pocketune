@@ -1,0 +1,22 @@
+package app.pocketune.util
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network as AndroidNetwork
+
+/** Whether downloading is allowed on the current connection. */
+object Network {
+    private lateinit var manager: ConnectivityManager
+
+    fun init(context: Context, onConnected: () -> Unit) {
+        manager = context.getSystemService(ConnectivityManager::class.java)
+        manager.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: AndroidNetwork) {
+                mainThread.postDelayed(onConnected, 2000) // give Android a moment to mark it metered or not
+            }
+        })
+    }
+
+    /** False on mobile data (or any metered connection) while "Wi-Fi only" is on. */
+    fun mayDownload() = !Prefs.wifiOnly || !manager.isActiveNetworkMetered
+}

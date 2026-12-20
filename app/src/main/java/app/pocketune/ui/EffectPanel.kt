@@ -127,7 +127,7 @@ class EffectPanel(private val activity: Activity, private val openTrim: () -> Un
             button.gravity = Gravity.CENTER
             if (preset.id == editing) {
                 button.backgroundTintList = ColorStateList.valueOf(activity.getColor(R.color.accent))
-                button.setTextColor(activity.getColor(R.color.background))
+                button.setTextColor(activity.getColor(R.color.on_accent))
             }
             button.setOnClickListener { choose(preset.id) }
             val size = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52))
@@ -136,7 +136,7 @@ class EffectPanel(private val activity: Activity, private val openTrim: () -> Un
         }
     }
 
-    private fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
+    private fun dp(value: Int) = activity.dp(value)
 
     private fun <T : View> view(id: Int): T = activity.findViewById(id)
 }

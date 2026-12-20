@@ -16,6 +16,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import app.pocketune.effects.Preset
 import app.pocketune.effects.Presets
 import app.pocketune.library.Library
+import app.pocketune.library.Playlists
 import app.pocketune.library.Track
 import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
@@ -160,6 +161,21 @@ object Player {
         changed.emit()
     }
 
+    /** Plays a playlist (or the library when [queue] is empty) from the top, or shuffled. */
+    fun playAll(queue: String, shuffled: Boolean) {
+        Prefs.queue = queue
+        shuffle = shuffled
+        order.reshuffle()
+        val files = filesOf(queue)
+        val first = if (shuffled) files.randomOrNull() else files.firstOrNull()
+        first?.let { Library.find(it) }?.let { open(it) }
+    }
+
+    private fun filesOf(queue: String) = (Playlists.find(queue)?.tracks ?: Library.tracks).map { it.file }
+
+    /** What next and previous move through. A song outside its playlist falls back to the library. */
+    private fun queueFiles() = filesOf(Prefs.queue).takeIf { currentFile in it } ?: filesOf("")
+
     fun cycleRepeat() {
         repeat = Repeat.entries[(repeat.ordinal + 1) % Repeat.entries.size]
         changed.emit()
@@ -188,7 +204,7 @@ object Player {
     }
 
     private fun skip(by: Int, wrap: Boolean) {
-        val file = order.step(Library.tracks.map { it.file }, current?.file, by, shuffle, wrap)
+        val file = order.step(queueFiles(), current?.file, by, shuffle, wrap)
         val track = file?.let { Library.find(it) }
         if (track != null) open(track) else {
             pause()

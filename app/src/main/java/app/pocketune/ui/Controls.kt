@@ -1,6 +1,7 @@
 package app.pocketune.ui
 
 import android.app.Activity
+import android.content.Context
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -23,6 +24,8 @@ fun afterTyping(change: (String) -> Unit) = object : TextWatcher {
     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
     override fun afterTextChanged(s: Editable) = change(s.toString())
 }
+
+fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
 fun Activity.hideKeyboard(from: View) {
     getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(from.windowToken, 0)

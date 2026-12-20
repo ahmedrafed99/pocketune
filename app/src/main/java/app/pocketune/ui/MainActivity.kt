@@ -2,48 +2,32 @@ package app.pocketune.ui
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
-import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.util.Patterns
 import android.view.View
 import android.view.WindowInsets
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
-import android.widget.ListView
-import android.widget.PopupMenu
 import android.widget.Toast
-import app.pocketune.BuildConfig
 import app.pocketune.R
 import app.pocketune.download.DownloadQueue
 import app.pocketune.download.DownloadService
-import app.pocketune.download.Job
 import app.pocketune.library.Library
-import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
-import app.pocketune.library.Track
+import app.pocketune.library.SyncedLinks
 import app.pocketune.player.Player
-import app.pocketune.player.PlayerService
-import app.pocketune.util.Prefs
 import app.pocketune.util.mainThread
 
 class MainActivity : Activity() {
-    private lateinit var list: ListView
-    private lateinit var songs: SongAdapter
-    private lateinit var link: EditText
-    private lateinit var search: EditText
+    private lateinit var library: LibraryScreen
     private lateinit var playing: NowPlaying
     private val maintenance = Maintenance(this)
 
     private val refresh: () -> Unit = {
-        songs.refresh()
+        library.refresh()
         playing.refresh()
-        findViewById<View>(R.id.sync_button).visibility = if (Playlists.all.isEmpty()) View.GONE else View.VISIBLE
     }
+    private val changes = listOf(Library.changed, Playlists.changed, SyncedLinks.changed, DownloadQueue.changed, Player.changed)
     private val ticker = object : Runnable {
         override fun run() {
             if (Player.playing) playing.tick()
@@ -56,26 +40,18 @@ class MainActivity : Activity() {
         setContentView(R.layout.main)
         fitSystemBars()
 
-        list = findViewById(R.id.list)
-        link = findViewById(R.id.link)
-        search = findViewById(R.id.search)
-        songs = SongAdapter(this)
-        playing = NowPlaying(this) { maintenance.allowBackground(askedByUser = false) }
-        list.adapter = songs
-        list.emptyView = findViewById(R.id.empty)
+        val onPlay = { maintenance.allowBackground(askedByUser = false) }
+        library = LibraryScreen(this, onPlay)
+        playing = NowPlaying(this, onPlay)
 
-        search.setText(Prefs.search)
-        search.visibility = if (Prefs.search.isEmpty()) View.GONE else View.VISIBLE
-        songs.query = Prefs.search
-        list.setSelectionFromTop(Prefs.scrollIndex, Prefs.scrollOffset)
-
-        wireList()
-        wireHeader()
-        findViewById<View>(R.id.add).setOnClickListener { addFromBox() }
-        link.setOnEditorActionListener { _, _, _ -> addFromBox(); true }
+        click(R.id.add_button) { showAddSheet(this, ::addLink) }
+        click(R.id.menu_button) { showSettingsSheet(this, maintenance) }
+        click(R.id.sync_button) {
+            SyncedLinks.all.forEach { DownloadService.add(this, it.url) }
+            Toast.makeText(this, "Checking your playlists…", Toast.LENGTH_SHORT).show()
+        }
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
-        DownloadService.resume(this)
         if (state == null) handleShare(intent)
     }
 
@@ -86,130 +62,25 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        Library.changed.add(refresh)
-        Playlists.changed.add(refresh)
-        DownloadQueue.changed.add(refresh)
-        Player.changed.add(refresh)
+        changes.forEach { it.add(refresh) }
         refresh()
         ticker.run()
+        DownloadService.resume(this)
         maintenance.checkForUpdateOnOpen()
     }
 
     override fun onStop() {
-        Library.changed.remove(refresh)
-        Playlists.changed.remove(refresh)
-        DownloadQueue.changed.remove(refresh)
-        Player.changed.remove(refresh)
+        changes.forEach { it.remove(refresh) }
         mainThread.removeCallbacks(ticker)
-        Prefs.scrollIndex = list.firstVisiblePosition
-        Prefs.scrollOffset = list.getChildAt(0)?.let { it.top - list.paddingTop } ?: 0
+        library.saveScroll()
         Player.savePosition()
         super.onStop()
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        when {
-            playing.back() -> Unit
-            search.visibility == View.VISIBLE -> toggleSearch()
-            // Leave without destroying, so music and downloads carry on.
-            else -> moveTaskToBack(true)
-        }
-    }
-
-    private fun wireList() {
-        list.setOnItemClickListener { _, _, position, _ ->
-            when (val item = songs.getItem(position)) {
-                is Track -> {
-                    PlayerService.send(this, PlayerService.OPEN) { putExtra(PlayerService.FILE, item.file) }
-                    maintenance.allowBackground(askedByUser = false)
-                }
-                is Job -> if (item.error != null) DownloadService.add(this, item.url)
-            }
-        }
-        list.setOnItemLongClickListener { _, _, position, _ ->
-            val track = songs.getItem(position) as? Track ?: return@setOnItemLongClickListener false
-            AlertDialog.Builder(this)
-                .setTitle(track.title)
-                .setMessage("Delete this song from your phone?\n\n${details(track)}")
-                .setPositiveButton("Delete") { _, _ ->
-                    Player.forget(track)
-                    Library.remove(track)
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-            true
-        }
-    }
-
-    private fun showPlaylists() {
-        val saved = Playlists.all
-        val dialog = AlertDialog.Builder(this).setTitle("Saved playlists").setNegativeButton("Close", null)
-        if (saved.isEmpty()) dialog.setMessage("Paste a playlist link and it will appear here.")
-        else dialog.setItems(saved.map { it.name }.toTypedArray()) { _, index -> stopSyncing(saved[index]) }
-        dialog.show()
-    }
-
-    private fun stopSyncing(playlist: Playlist) {
-        AlertDialog.Builder(this)
-            .setTitle(playlist.name)
-            .setMessage("Stop syncing this playlist? Its songs stay on your phone.")
-            .setPositiveButton("Stop syncing") { _, _ -> Playlists.forget(playlist.url) }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun wireHeader() {
-        findViewById<View>(R.id.sync_button).setOnClickListener {
-            Playlists.all.forEach { DownloadService.add(this, it.url) }
-            Toast.makeText(this, "Checking your playlists…", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.search_button).setOnClickListener { toggleSearch() }
-        search.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-            override fun afterTextChanged(s: Editable) {
-                Prefs.search = s.toString()
-                songs.query = s.toString()
-            }
-        })
-        findViewById<View>(R.id.menu_button).setOnClickListener { anchor ->
-            val menu = PopupMenu(this, anchor)
-            val actions = listOf<Pair<String, () -> Unit>>(
-                "Saved playlists" to { showPlaylists() },
-                "Check for updates" to { maintenance.checkForUpdates() },
-                "Allow background playback" to { maintenance.allowBackground(askedByUser = true) },
-            )
-            actions.forEachIndexed { index, action -> menu.menu.add(0, index, index, action.first) }
-            menu.menu.add("Version ${BuildConfig.VERSION_NAME}").isEnabled = false
-            menu.setOnMenuItemClickListener { actions.getOrNull(it.itemId)?.second?.invoke(); true }
-            menu.show()
-        }
-    }
-
-    private fun toggleSearch() {
-        val show = search.visibility != View.VISIBLE
-        search.visibility = if (show) View.VISIBLE else View.GONE
-        val keyboard = getSystemService(InputMethodManager::class.java)
-        if (show) {
-            search.requestFocus()
-            keyboard.showSoftInput(search, 0)
-        } else {
-            search.setText("")
-            keyboard.hideSoftInputFromWindow(search.windowToken, 0)
-        }
-    }
-
-    /** Adds what was typed, or whatever link is on the clipboard if the box is empty. */
-    private fun addFromBox() {
-        val typed = link.text.toString().ifBlank {
-            getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
-        }
-        if (addLink(typed)) {
-            link.setText("")
-            link.clearFocus()
-            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(link.windowToken, 0)
-        }
+        // Leave without destroying, so music and downloads carry on.
+        if (!playing.back() && !library.back()) moveTaskToBack(true)
     }
 
     private fun handleShare(intent: Intent) {
@@ -226,9 +97,12 @@ class MainActivity : Activity() {
             return false
         }
         playing.open(false)
+        library.showSongs()
         DownloadService.add(this, found)
         return true
     }
+
+    private fun click(id: Int, action: () -> Unit) = findViewById<View>(id).setOnClickListener { action() }
 
     @Suppress("DEPRECATION")
     private fun fitSystemBars() {
