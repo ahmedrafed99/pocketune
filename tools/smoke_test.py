@@ -16,7 +16,7 @@ import threading
 import time
 from pathlib import Path
 
-PACKAGE = "io.github.ahmedrafed99.pocketune"
+PACKAGE = "app.pocketune"
 MUSIC = f"/sdcard/Android/data/{PACKAGE}/files/music"
 SHOTS = Path("screenshots")
 

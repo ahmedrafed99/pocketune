@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.util
+package app.pocketune.util
 
 import android.os.Handler
 import android.os.Looper

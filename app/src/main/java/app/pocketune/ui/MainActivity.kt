@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.ui
+package app.pocketune.ui
 
 import android.Manifest
 import android.app.Activity
@@ -17,17 +17,17 @@ import android.widget.EditText
 import android.widget.ListView
 import android.widget.PopupMenu
 import android.widget.Toast
-import io.github.ahmedrafed99.pocketune.BuildConfig
-import io.github.ahmedrafed99.pocketune.R
-import io.github.ahmedrafed99.pocketune.download.DownloadQueue
-import io.github.ahmedrafed99.pocketune.download.DownloadService
-import io.github.ahmedrafed99.pocketune.download.Job
-import io.github.ahmedrafed99.pocketune.library.Library
-import io.github.ahmedrafed99.pocketune.library.Track
-import io.github.ahmedrafed99.pocketune.player.Player
-import io.github.ahmedrafed99.pocketune.player.PlayerService
-import io.github.ahmedrafed99.pocketune.util.Prefs
-import io.github.ahmedrafed99.pocketune.util.mainThread
+import app.pocketune.BuildConfig
+import app.pocketune.R
+import app.pocketune.download.DownloadQueue
+import app.pocketune.download.DownloadService
+import app.pocketune.download.Job
+import app.pocketune.library.Library
+import app.pocketune.library.Track
+import app.pocketune.player.Player
+import app.pocketune.player.PlayerService
+import app.pocketune.util.Prefs
+import app.pocketune.util.mainThread
 
 class MainActivity : Activity() {
     private lateinit var list: ListView

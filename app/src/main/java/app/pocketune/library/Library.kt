@@ -1,7 +1,7 @@
-package io.github.ahmedrafed99.pocketune.library
+package app.pocketune.library
 
 import android.content.Context
-import io.github.ahmedrafed99.pocketune.util.Signal
+import app.pocketune.util.Signal
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File

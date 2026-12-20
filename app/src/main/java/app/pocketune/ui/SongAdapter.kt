@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.ui
+package app.pocketune.ui
 
 import android.content.Context
 import android.view.LayoutInflater
@@ -7,12 +7,12 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.ProgressBar
 import android.widget.TextView
-import io.github.ahmedrafed99.pocketune.R
-import io.github.ahmedrafed99.pocketune.download.DownloadQueue
-import io.github.ahmedrafed99.pocketune.download.Job
-import io.github.ahmedrafed99.pocketune.library.Library
-import io.github.ahmedrafed99.pocketune.library.Track
-import io.github.ahmedrafed99.pocketune.player.Player
+import app.pocketune.R
+import app.pocketune.download.DownloadQueue
+import app.pocketune.download.Job
+import app.pocketune.library.Library
+import app.pocketune.library.Track
+import app.pocketune.player.Player
 
 /** Downloads in progress on top, then the songs matching the search. */
 class SongAdapter(private val context: Context) : BaseAdapter() {
@@ -60,7 +60,7 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
         }
         title.setTextColor(context.getColor(if (highlighted) R.color.accent else R.color.text))
         side.setOnClickListener((items[position] as? Job)?.let { job ->
-            View.OnClickListener { io.github.ahmedrafed99.pocketune.download.DownloadService.cancel(job.url) }
+            View.OnClickListener { app.pocketune.download.DownloadService.cancel(job.url) }
         })
         side.isClickable = items[position] is Job
         return row

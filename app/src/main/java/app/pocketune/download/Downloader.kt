@@ -1,11 +1,11 @@
-package io.github.ahmedrafed99.pocketune.download
+package app.pocketune.download
 
 import android.content.Context
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
-import io.github.ahmedrafed99.pocketune.library.Library
-import io.github.ahmedrafed99.pocketune.library.Track
+import app.pocketune.library.Library
+import app.pocketune.library.Track
 import org.json.JSONObject
 import java.io.File
 

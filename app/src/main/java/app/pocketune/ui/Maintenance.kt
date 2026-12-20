@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.ui
+package app.pocketune.ui
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -8,11 +8,11 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
-import io.github.ahmedrafed99.pocketune.download.Engine
-import io.github.ahmedrafed99.pocketune.update.AppUpdater
-import io.github.ahmedrafed99.pocketune.update.Release
-import io.github.ahmedrafed99.pocketune.util.Prefs
-import io.github.ahmedrafed99.pocketune.util.mainThread
+import app.pocketune.download.Engine
+import app.pocketune.update.AppUpdater
+import app.pocketune.update.Release
+import app.pocketune.util.Prefs
+import app.pocketune.util.mainThread
 import kotlin.concurrent.thread
 
 /** Updates and the battery exemption. */

@@ -1,8 +1,8 @@
-package io.github.ahmedrafed99.pocketune.download
+package app.pocketune.download
 
 import android.content.Context
 import com.yausername.youtubedl_android.YoutubeDL
-import io.github.ahmedrafed99.pocketune.util.Prefs
+import app.pocketune.util.Prefs
 
 /** Setup and self-update of yt-dlp. Sites change often, so it must stay current. */
 object Engine {

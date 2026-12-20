@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.update
+package app.pocketune.update
 
 import android.content.BroadcastReceiver
 import android.content.Context

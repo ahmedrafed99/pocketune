@@ -8,7 +8,7 @@ val repo = System.getenv("GITHUB_REPOSITORY") ?: "ahmedrafed99/pocketune"
 val keystore = System.getenv("KEYSTORE_FILE")
 
 android {
-    namespace = "io.github.ahmedrafed99.pocketune"
+    namespace = "app.pocketune"
     compileSdk = 35
 
     defaultConfig {

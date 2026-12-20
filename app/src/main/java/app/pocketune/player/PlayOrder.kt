@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.player
+package app.pocketune.player
 
 enum class Repeat { OFF, ALL, ONE }
 

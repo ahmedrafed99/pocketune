@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.util
+package app.pocketune.util
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -6,8 +6,8 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import io.github.ahmedrafed99.pocketune.R
-import io.github.ahmedrafed99.pocketune.ui.MainActivity
+import app.pocketune.R
+import app.pocketune.ui.MainActivity
 
 object Notifications {
     const val PLAYER_ID = 1

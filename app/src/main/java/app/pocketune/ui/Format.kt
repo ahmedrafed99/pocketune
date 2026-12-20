@@ -1,7 +1,7 @@
-package io.github.ahmedrafed99.pocketune.ui
+package app.pocketune.ui
 
-import io.github.ahmedrafed99.pocketune.library.Library
-import io.github.ahmedrafed99.pocketune.library.Track
+import app.pocketune.library.Library
+import app.pocketune.library.Track
 import java.util.Locale
 
 fun time(ms: Long): String {

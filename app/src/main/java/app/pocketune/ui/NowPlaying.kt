@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.ui
+package app.pocketune.ui
 
 import android.app.Activity
 import android.view.View
@@ -6,11 +6,11 @@ import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
-import io.github.ahmedrafed99.pocketune.R
-import io.github.ahmedrafed99.pocketune.player.Player
-import io.github.ahmedrafed99.pocketune.player.PlayerService
-import io.github.ahmedrafed99.pocketune.player.Repeat
-import io.github.ahmedrafed99.pocketune.util.Prefs
+import app.pocketune.R
+import app.pocketune.player.Player
+import app.pocketune.player.PlayerService
+import app.pocketune.player.Repeat
+import app.pocketune.util.Prefs
 
 /** The bottom bar and the full player screen. */
 class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit) {

@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.player
+package app.pocketune.player
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -6,10 +6,10 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.PowerManager
-import io.github.ahmedrafed99.pocketune.library.Library
-import io.github.ahmedrafed99.pocketune.library.Track
-import io.github.ahmedrafed99.pocketune.util.Prefs
-import io.github.ahmedrafed99.pocketune.util.Signal
+import app.pocketune.library.Library
+import app.pocketune.library.Track
+import app.pocketune.util.Prefs
+import app.pocketune.util.Signal
 
 /** The playback engine. Screens read it; commands reach it through [PlayerService]. */
 object Player {

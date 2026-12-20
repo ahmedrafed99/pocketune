@@ -1,7 +1,7 @@
-package io.github.ahmedrafed99.pocketune.download
+package app.pocketune.download
 
-import io.github.ahmedrafed99.pocketune.util.Prefs
-import io.github.ahmedrafed99.pocketune.util.Signal
+import app.pocketune.util.Prefs
+import app.pocketune.util.Signal
 
 data class Job(
     val url: String,

@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.download
+package app.pocketune.download
 
 import android.app.Service
 import android.content.Context
@@ -7,7 +7,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
-import io.github.ahmedrafed99.pocketune.util.Notifications
+import app.pocketune.util.Notifications
 import java.util.concurrent.Executors
 
 /** Keeps downloads running while the app is in the background or the screen is off. */

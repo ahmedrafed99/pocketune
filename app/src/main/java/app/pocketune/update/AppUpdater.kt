@@ -1,10 +1,10 @@
-package io.github.ahmedrafed99.pocketune.update
+package app.pocketune.update
 
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import io.github.ahmedrafed99.pocketune.BuildConfig
+import app.pocketune.BuildConfig
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL

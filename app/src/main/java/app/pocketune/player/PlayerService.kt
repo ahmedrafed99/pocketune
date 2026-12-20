@@ -1,4 +1,4 @@
-package io.github.ahmedrafed99.pocketune.player
+package app.pocketune.player
 
 import android.app.Notification
 import android.app.PendingIntent
@@ -13,9 +13,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.IBinder
-import io.github.ahmedrafed99.pocketune.R
-import io.github.ahmedrafed99.pocketune.library.Library
-import io.github.ahmedrafed99.pocketune.util.Notifications
+import app.pocketune.R
+import app.pocketune.library.Library
+import app.pocketune.util.Notifications
 
 /** Keeps music playing in the background and provides lock screen and headset controls. */
 class PlayerService : Service() {
