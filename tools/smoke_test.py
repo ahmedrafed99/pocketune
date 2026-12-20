@@ -9,6 +9,7 @@ Usage: python tools/smoke_test.py path/to/app.apk
 import functools
 import http.server
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,6 +89,8 @@ def main(apk):
     adb("wait-for-device")
     adb("install", "-r", "-g", apk)
     shell(f"dumpsys deviceidle whitelist +{PACKAGE}")
+    # A freshly booted emulator can take a while to get its network.
+    wait_for("emulator network", lambda: shell("ping -c 1 -W 2 10.0.2.2 >/dev/null 2>&1; echo $?").strip() == "0", 120)
     shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
     time.sleep(3)
     shot("1-empty")
@@ -133,6 +136,24 @@ def main(apk):
     tap("Save as new song")
     wait_for("trimmed copy saved", lambda: "-cut" in shell(f"ls {MUSIC}"), 60)
     assert len(shell(f"ls {MUSIC}").split()) == 2, "expected the original and the copy"
+
+    # A playlist with one song we have and one we don't: only the new one is downloaded.
+    shutil.copy(f"{folder}/testsong.mp4", f"{folder}/othersong.mp4")
+    base = url.rsplit("/", 1)[0]
+    items = "".join(
+        f'<item><title>{name}</title><enclosure url="{base}/{name}.mp4" type="video/mp4"/></item>'
+        for name in ("testsong", "othersong")
+    )
+    Path(folder, "playlist.xml").write_text(f'<rss version="2.0"><channel><title>Road mix</title>{items}</channel></rss>')
+    shell(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT {base}/playlist.xml -n {PACKAGE}/.ui.MainActivity")
+    wait_for("new playlist song saved", lambda: "othersong" in shell(f"ls {MUSIC}"), 120)
+    time.sleep(5)
+    assert len(shell(f"ls {MUSIC}").split()) == 3, "a song was downloaded twice"
+    shot("8-playlist")
+    tap("Sync playlists")
+    time.sleep(20)
+    assert len(shell(f"ls {MUSIC}").split()) == 3, "sync downloaded a song again"
+    shot("9-synced")
     print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")
 

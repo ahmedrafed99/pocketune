@@ -17,6 +17,11 @@ object Prefs {
     var pendingLinks: Set<String>
         get() = store.getStringSet("pending", emptySet())!!.toSet()
         set(value) = store.edit().putStringSet("pending", value).apply()
+    var playlists by StringPref("playlists")
+    /** Songs the user deleted, so syncing a playlist doesn't bring them back. */
+    var deletedSongs: Set<String>
+        get() = store.getStringSet("deleted", emptySet())!!.toSet()
+        set(value) = store.edit().putStringSet("deleted", value).apply()
     var positionMs by IntPref("position")
     var repeat by IntPref("repeat")
     var scrollIndex by IntPref("scrollIndex")

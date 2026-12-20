@@ -9,6 +9,8 @@ data class Job(
     val progress: Int = 0,
     val status: String = "Waiting…",
     val error: String? = null,
+    /** "3 of 40 · " while in a playlist. */
+    val count: String = "",
 )
 
 /** Links being downloaded. Unfinished ones are remembered across restarts. */

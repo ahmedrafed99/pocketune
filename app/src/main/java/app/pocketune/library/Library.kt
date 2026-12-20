@@ -1,6 +1,7 @@
 package app.pocketune.library
 
 import android.content.Context
+import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
 import org.json.JSONArray
 import org.json.JSONObject
@@ -47,6 +48,9 @@ object Library {
 
     fun find(file: String) = tracks.firstOrNull { it.file == file }
 
+    /** Which online item a song came from, as yt-dlp names it: file names are "site-id". */
+    fun sourceOf(track: Track) = track.file.substringBeforeLast('.').substringBefore("-cut").replaceFirst('-', ' ')
+
     @Synchronized
     fun add(track: Track) = save(listOf(track) + tracks.filter { it.file != track.file })
 
@@ -64,6 +68,7 @@ object Library {
     @Synchronized
     fun remove(track: Track) {
         fileOf(track).delete()
+        Prefs.deletedSongs += sourceOf(track)
         save(tracks.filter { it.file != track.file })
     }
 

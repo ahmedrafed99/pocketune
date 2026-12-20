@@ -25,6 +25,7 @@
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
+            <ImageButton android:id="@+id/sync_button" style="@style/Button" android:contentDescription="Sync playlists" android:src="@drawable/ic_sync" />
             <ImageButton android:id="@+id/search_button" style="@style/Button" android:contentDescription="Search" android:src="@drawable/ic_search" />
             <ImageButton android:id="@+id/menu_button" style="@style/Button" android:contentDescription="Menu" android:src="@drawable/ic_more" />
         </LinearLayout>

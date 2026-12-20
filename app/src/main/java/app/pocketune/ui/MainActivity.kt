@@ -23,6 +23,8 @@ import app.pocketune.download.DownloadQueue
 import app.pocketune.download.DownloadService
 import app.pocketune.download.Job
 import app.pocketune.library.Library
+import app.pocketune.library.Playlist
+import app.pocketune.library.Playlists
 import app.pocketune.library.Track
 import app.pocketune.player.Player
 import app.pocketune.player.PlayerService
@@ -40,6 +42,7 @@ class MainActivity : Activity() {
     private val refresh: () -> Unit = {
         songs.refresh()
         playing.refresh()
+        findViewById<View>(R.id.sync_button).visibility = if (Playlists.all.isEmpty()) View.GONE else View.VISIBLE
     }
     private val ticker = object : Runnable {
         override fun run() {
@@ -85,6 +88,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         Library.changed.add(refresh)
+        Playlists.changed.add(refresh)
         DownloadQueue.changed.add(refresh)
         Player.changed.add(refresh)
         refresh()
@@ -93,6 +97,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         Library.changed.remove(refresh)
+        Playlists.changed.remove(refresh)
         DownloadQueue.changed.remove(refresh)
         Player.changed.remove(refresh)
         mainThread.removeCallbacks(ticker)
@@ -137,7 +142,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun showPlaylists() {
+        val saved = Playlists.all
+        val dialog = AlertDialog.Builder(this).setTitle("Saved playlists").setNegativeButton("Close", null)
+        if (saved.isEmpty()) dialog.setMessage("Paste a playlist link and it will appear here.")
+        else dialog.setItems(saved.map { it.name }.toTypedArray()) { _, index -> stopSyncing(saved[index]) }
+        dialog.show()
+    }
+
+    private fun stopSyncing(playlist: Playlist) {
+        AlertDialog.Builder(this)
+            .setTitle(playlist.name)
+            .setMessage("Stop syncing this playlist? Its songs stay on your phone.")
+            .setPositiveButton("Stop syncing") { _, _ -> Playlists.forget(playlist.url) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun wireHeader() {
+        findViewById<View>(R.id.sync_button).setOnClickListener {
+            Playlists.all.forEach { DownloadService.add(this, it.url) }
+            Toast.makeText(this, "Checking your playlists…", Toast.LENGTH_SHORT).show()
+        }
         findViewById<View>(R.id.search_button).setOnClickListener { toggleSearch() }
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -150,6 +176,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.menu_button).setOnClickListener { anchor ->
             val menu = PopupMenu(this, anchor)
             val actions = listOf<Pair<String, () -> Unit>>(
+                "Saved playlists" to { showPlaylists() },
                 "Check for app update" to { maintenance.checkForUpdate() },
                 "Update downloader" to { maintenance.updateDownloader() },
                 "Allow background playback" to { maintenance.allowBackground(askedByUser = true) },

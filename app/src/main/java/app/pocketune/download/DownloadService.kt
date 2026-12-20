@@ -6,6 +6,9 @@ import android.content.Intent
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import android.widget.Toast
+import app.pocketune.library.Playlists
+import app.pocketune.util.mainThread
 import com.yausername.youtubedl_android.YoutubeDL
 import app.pocketune.util.Notifications
 import java.util.concurrent.Executors
@@ -21,7 +24,7 @@ class DownloadService : Service() {
         worker.execute {
             val lock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pocketune:download")
-            lock.acquire(60 * 60 * 1000L)
+            lock.acquire(6 * 60 * 60 * 1000L)
             try {
                 while (true) run(DownloadQueue.next() ?: break)
             } finally {
@@ -39,7 +42,7 @@ class DownloadService : Service() {
             Engine.ready(this)
             Engine.updateIfStale(this)
             status("Starting…")
-            try {
+            val added = try {
                 attempt(job.url)
             } catch (e: YoutubeDL.CanceledException) {
                 throw e
@@ -51,14 +54,22 @@ class DownloadService : Service() {
                 attempt(job.url)
             }
             DownloadQueue.remove(job.url)
+            report(if (added == 0) "Nothing new to add" else "Added $added ${if (added == 1) "song" else "songs"}")
         } catch (e: YoutubeDL.CanceledException) {
             DownloadQueue.remove(job.url)
         } catch (e: Exception) {
             Log.e("DownloadService", "download failed: ${job.url}", e)
-            val reason = e.message.orEmpty().lines().lastOrNull { it.startsWith("ERROR:") }
+            val errors = e.message.orEmpty().lines().filter { it.startsWith("ERROR:") }
+            var reason = errors.lastOrNull()?.removePrefix("ERROR:")?.trim()
                 ?: "Download failed. Check the link and your connection."
-            DownloadQueue.update(job.url) { it.copy(error = reason.removePrefix("ERROR:").trim()) }
+            // The rest of a playlist is saved; retrying only fetches what is missing.
+            if (Playlists.isPlaylist(job.url) && errors.isNotEmpty()) reason = "${errors.size} couldn't be downloaded. $reason"
+            DownloadQueue.update(job.url) { it.copy(error = reason) }
         }
+    }
+
+    private fun report(text: String) = mainThread.post {
+        Toast.makeText(applicationContext, text, Toast.LENGTH_LONG).show()
     }
 
     private fun attempt(url: String) = Downloader.download(this, url) {
