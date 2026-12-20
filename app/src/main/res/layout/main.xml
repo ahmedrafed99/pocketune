@@ -1,0 +1,120 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Music"
+                android:textColor="@color/text"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <ImageButton android:id="@+id/search_button" style="@style/Button" android:contentDescription="Search" android:src="@drawable/ic_search" />
+            <ImageButton android:id="@+id/menu_button" style="@style/Button" android:contentDescription="Menu" android:src="@drawable/ic_more" />
+        </LinearLayout>
+
+        <EditText
+            android:id="@+id/search"
+            style="@style/Field"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:hint="Search your songs"
+            android:inputType="text"
+            android:paddingHorizontal="16dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/card">
+
+            <EditText
+                android:id="@+id/link"
+                style="@style/Field"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:hint="Paste a link…"
+                android:imeOptions="actionGo"
+                android:inputType="textUri"
+                android:paddingHorizontal="14dp" />
+
+            <TextView
+                android:id="@+id/add"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackground"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="＋ Add"
+                android:textColor="@color/accent"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ListView
+                android:id="@+id/list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:divider="@null" />
+
+            <TextView
+                android:id="@+id/empty"
+                style="@style/Sub"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="32dp"
+                android:text="No songs yet.\nShare a video to Pocketune, or paste a link above." />
+        </FrameLayout>
+
+        <ProgressBar android:id="@+id/mini_progress" style="@style/Progress" />
+
+        <LinearLayout
+            android:id="@+id/mini"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="@color/card"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView android:id="@+id/mini_title" style="@style/Title" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                <TextView android:id="@+id/mini_artist" style="@style/Sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" />
+            </LinearLayout>
+
+            <ImageButton android:id="@+id/mini_previous" style="@style/Button" android:contentDescription="Previous" android:src="@drawable/ic_previous" />
+            <ImageButton android:id="@+id/mini_toggle" style="@style/PlayButton" android:contentDescription="Play or pause" />
+            <ImageButton android:id="@+id/mini_next" style="@style/Button" android:contentDescription="Next" android:src="@drawable/ic_next" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <include layout="@layout/player" />
+</FrameLayout>

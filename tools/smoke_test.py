@@ -1,0 +1,124 @@
+"""End-to-end test on a running Android emulator (CI runs it; also works locally).
+
+Serves a generated video over HTTP, shares its link to the app, then checks that the
+app saved audio only, plays it, and keeps playing from the home screen with the
+screen off. Needs adb (rooted emulator) and ffmpeg.
+
+Usage: python tools/smoke_test.py path/to/app.apk
+"""
+import functools
+import http.server
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+PACKAGE = "io.github.ahmedrafed99.pocketune"
+MUSIC = f"/sdcard/Android/data/{PACKAGE}/files/music"
+SHOTS = Path("screenshots")
+
+
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, check=True).stdout
+
+
+def shell(command):
+    return adb("shell", command).decode(errors="replace")
+
+
+def wait_for(what, check, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        result = check()
+        if result:
+            return result
+        time.sleep(3)
+    shot("failure")
+    print(shell("logcat -d -t 400"))
+    sys.exit(f"FAILED: {what}")
+
+
+def shot(name):
+    SHOTS.mkdir(exist_ok=True)
+    (SHOTS / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+
+
+def screen():
+    shell("uiautomator dump /sdcard/ui.xml")
+    return shell("cat /sdcard/ui.xml")
+
+
+def tap(pattern, last=False):
+    """Taps the middle of the first (or last) view whose text or description matches."""
+    def find():
+        nodes = re.findall(r"<node [^>]*>", screen())
+        for node in reversed(nodes) if last else nodes:
+            if re.search(rf'(text|content-desc)="{pattern}"', node):
+                x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+                return (x1 + x2) // 2, (y1 + y2) // 2
+    x, y = wait_for(f"find {pattern!r} on screen", find, 60)
+    shell(f"input tap {x} {y}")
+
+
+def is_playing():
+    return re.search(r"state=PlaybackState \{state=(PLAYING\(3\)|3,)", shell("dumpsys media_session"))
+
+
+def serve(folder):
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server.server_address[1]
+
+
+def main(apk):
+    folder = tempfile.mkdtemp()
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10",
+         "-f", "lavfi", "-i", "sine=frequency=440", "-t", "180", "-c:v", "libx264",
+         "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", f"{folder}/testsong.mp4"],
+        check=True,
+    )
+    url = f"http://10.0.2.2:{serve(folder)}/testsong.mp4"
+
+    adb("root")
+    adb("wait-for-device")
+    adb("install", "-r", "-g", apk)
+    shell(f"dumpsys deviceidle whitelist +{PACKAGE}")
+    shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
+    time.sleep(3)
+    shot("1-empty")
+
+    shell(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT {url} -n {PACKAGE}/.ui.MainActivity")
+    wait_for("audio file saved", lambda: ".m4a" in shell(f"ls {MUSIC} 2>/dev/null"), 300)
+    assert ".mp4" not in shell(f"ls {MUSIC}"), "the video was kept"
+    time.sleep(3)
+    shot("2-library")
+
+    tap("testsong")
+    wait_for("playback started", is_playing, 30)
+    time.sleep(2)
+    shot("3-playing")
+    shell("input keyevent KEYCODE_HOME")
+    shell("input keyevent KEYCODE_SLEEP")
+    time.sleep(20)
+    wait_for("still playing with the screen off", is_playing, 10)
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+
+    shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
+    time.sleep(2)
+    shell("input keyevent KEYCODE_MEDIA_PAUSE")  # a still screen can be inspected
+    wait_for("headset pause button", lambda: not is_playing(), 10)
+    tap("testsong", last=True)  # the bottom bar
+    time.sleep(1)
+    shot("4-player")
+    print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
+    print("PASSED: downloaded, kept audio only, played, kept playing in the background")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

@@ -1,0 +1,55 @@
+<resources>
+    <!-- Design A, ice blue. -->
+    <color name="background">#000000</color>
+    <color name="card">#181818</color>
+    <color name="text">#EEEEEE</color>
+    <color name="mute">#8A8A8A</color>
+    <color name="accent">#5AB8FF</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+    </style>
+
+    <style name="Field">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textColorHint">@color/mute</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <style name="Title">
+        <item name="android:textColor">@color/text</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="Sub">
+        <item name="android:textColor">@color/mute</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Button">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:tint">@color/text</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <style name="PlayButton" parent="Button">
+        <item name="android:background">@drawable/circle</item>
+        <item name="android:tint">@color/background</item>
+    </style>
+
+    <style name="Progress" parent="android:Widget.Material.ProgressBar.Horizontal">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">3dp</item>
+        <item name="android:progressTint">@color/accent</item>
+        <item name="android:progressBackgroundTint">@color/card</item>
+    </style>
+</resources>

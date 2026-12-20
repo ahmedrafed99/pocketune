@@ -1,0 +1,7 @@
+.claude/
+.playwright-mcp/
+secrets/
+*.p12
+.gradle/
+build/
+local.properties

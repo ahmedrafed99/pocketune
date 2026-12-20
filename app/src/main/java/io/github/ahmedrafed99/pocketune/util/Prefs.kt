@@ -1,0 +1,48 @@
+package io.github.ahmedrafed99.pocketune.util
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** Small values that must survive the app being closed. */
+object Prefs {
+    private lateinit var store: SharedPreferences
+
+    fun init(context: Context) {
+        store = context.getSharedPreferences("state", Context.MODE_PRIVATE)
+    }
+
+    var track by StringPref("track")
+    var search by StringPref("search")
+    var pendingLinks: Set<String>
+        get() = store.getStringSet("pending", emptySet())!!.toSet()
+        set(value) = store.edit().putStringSet("pending", value).apply()
+    var positionMs by IntPref("position")
+    var repeat by IntPref("repeat")
+    var scrollIndex by IntPref("scrollIndex")
+    var scrollOffset by IntPref("scrollOffset")
+    var shuffle by BoolPref("shuffle")
+    var playerOpen by BoolPref("playerOpen")
+    var askedBattery by BoolPref("askedBattery")
+    var engineCheckedAt by LongPref("engineCheckedAt")
+    var appCheckedAt by LongPref("appCheckedAt")
+
+    private class StringPref(val key: String) {
+        operator fun getValue(owner: Any, p: Any?): String = store.getString(key, "")!!
+        operator fun setValue(owner: Any, p: Any?, value: String) = store.edit().putString(key, value).apply()
+    }
+
+    private class IntPref(val key: String) {
+        operator fun getValue(owner: Any, p: Any?) = store.getInt(key, 0)
+        operator fun setValue(owner: Any, p: Any?, value: Int) = store.edit().putInt(key, value).apply()
+    }
+
+    private class LongPref(val key: String) {
+        operator fun getValue(owner: Any, p: Any?) = store.getLong(key, 0L)
+        operator fun setValue(owner: Any, p: Any?, value: Long) = store.edit().putLong(key, value).apply()
+    }
+
+    private class BoolPref(val key: String) {
+        operator fun getValue(owner: Any, p: Any?) = store.getBoolean(key, false)
+        operator fun setValue(owner: Any, p: Any?, value: Boolean) = store.edit().putBoolean(key, value).apply()
+    }
+}
