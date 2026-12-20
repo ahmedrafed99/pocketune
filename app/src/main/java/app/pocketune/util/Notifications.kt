@@ -12,14 +12,21 @@ import app.pocketune.ui.MainActivity
 object Notifications {
     const val PLAYER_ID = 1
     const val DOWNLOAD_ID = 2
+    const val REMOTE_ID = 3
+    const val CONFIRM_ID = 4
     const val PLAYER = "player"
     const val DOWNLOADS = "downloads"
+    const val REMOTE = "remote"
+    const val REQUESTS = "requests"
 
     fun init(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        listOf(PLAYER to "Playback", DOWNLOADS to "Downloads").forEach { (id, name) ->
-            manager.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW))
-        }
+        fun channel(id: String, name: String, importance: Int = NotificationManager.IMPORTANCE_LOW) =
+            manager.createNotificationChannel(NotificationChannel(id, name, importance))
+        channel(PLAYER, "Playback")
+        channel(DOWNLOADS, "Downloads")
+        channel(REMOTE, "PC control")
+        channel(REQUESTS, "Requests from your PC", NotificationManager.IMPORTANCE_HIGH)
     }
 
     fun builder(context: Context, channel: String): Notification.Builder =

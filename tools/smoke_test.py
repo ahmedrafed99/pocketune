@@ -17,6 +17,8 @@ import threading
 import time
 from pathlib import Path
 
+import pc_control_check
+
 PACKAGE = "app.pocketune"
 MUSIC = f"/sdcard/Android/data/{PACKAGE}/files/music"
 SHOTS = Path("screenshots")
@@ -166,6 +168,9 @@ def main(apk):
     tap("Road mix")
     time.sleep(1)
     shot("12-playlist-open")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    pc_control_check.check(adb, shell, tap, shot, wait_for, screen, PACKAGE, lambda: len(shell(f"ls {MUSIC}").split()))
     print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")
 

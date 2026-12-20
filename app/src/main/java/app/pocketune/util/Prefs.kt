@@ -29,6 +29,9 @@ object Prefs {
     var deletedSongs: Set<String>
         get() = store.getStringSet("deleted", emptySet())!!.toSet()
         set(value) = store.edit().putStringSet("deleted", value).apply()
+    var remoteOn by BoolPref("remoteOn")
+    var remoteToken by StringPref("remoteToken")
+    var remotePort by IntPref("remotePort")
     var positionMs by IntPref("position")
     var repeat by IntPref("repeat")
     var skippedVersion by IntPref("skippedVersion")

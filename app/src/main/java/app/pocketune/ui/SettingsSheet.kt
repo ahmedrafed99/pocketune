@@ -21,31 +21,22 @@ import java.util.Locale
 fun showSettingsSheet(activity: Activity, maintenance: Maintenance) {
     val sheet = Sheet(activity, "Settings")
 
-    fun setting(icon: Int, title: String, note: String, value: String = "", action: ((View) -> Unit)? = null) =
-        sheet.add(R.layout.setting).apply {
-            findViewById<ImageView>(R.id.setting_icon).setImageResource(icon)
-            findViewById<TextView>(R.id.setting_title).text = title
-            findViewById<TextView>(R.id.setting_note).text = note
-            findViewById<TextView>(R.id.setting_value).text = value
-            if (action != null) setOnClickListener(action)
-        }
-
-    setting(R.drawable.ic_playlist, "Synced links", "Online playlists that stay up to date", "›") {
+    sheet.setting(R.drawable.ic_playlist, "Synced links", "Online playlists that stay up to date", "›") {
         sheet.dismiss()
         showSyncedLinks(activity)
     }
-    setting(R.drawable.ic_update, "Check for updates", "App and downloader", "›") {
+    sheet.setting(R.drawable.ic_update, "Check for updates", "App and downloader", "›") {
         sheet.dismiss()
         maintenance.checkForUpdates()
     }
-    setting(
+    sheet.setting(
         R.drawable.ic_battery, "Background playback", "Keeps music going with the screen off",
         if (maintenance.backgroundAllowed) "Allowed" else "Allow",
     ) {
         sheet.dismiss()
         maintenance.allowBackground(askedByUser = true)
     }
-    val wifi = setting(R.drawable.ic_wifi, "Download on Wi-Fi only", "Saves your mobile data")
+    val wifi = sheet.setting(R.drawable.ic_wifi, "Download on Wi-Fi only", "Saves your mobile data")
     val toggle = wifi.findViewById<Switch>(R.id.setting_switch)
     toggle.visibility = View.VISIBLE
     toggle.isChecked = Prefs.wifiOnly
@@ -54,8 +45,9 @@ fun showSettingsSheet(activity: Activity, maintenance: Maintenance) {
         toggle.isChecked = Prefs.wifiOnly
         DownloadService.resume(activity)
     }
+    addRemoteSettings(activity, sheet, maintenance)
     val bytes = Library.tracks.sumOf { Library.fileOf(it).length() } + Covers.totalBytes()
-    setting(
+    sheet.setting(
         R.drawable.ic_storage, "Storage used", songCount(Library.tracks.size),
         String.format(Locale.US, "%.0f MB", bytes / 1_000_000.0),
     )
@@ -68,6 +60,16 @@ fun showSettingsSheet(activity: Activity, maintenance: Maintenance) {
     })
     sheet.show()
 }
+
+/** One line of the settings sheet. */
+fun Sheet.setting(icon: Int, title: String, note: String, value: String = "", action: ((View) -> Unit)? = null): View =
+    add(R.layout.setting).apply {
+        findViewById<ImageView>(R.id.setting_icon).setImageResource(icon)
+        findViewById<TextView>(R.id.setting_title).text = title
+        findViewById<TextView>(R.id.setting_note).text = note
+        findViewById<TextView>(R.id.setting_value).text = value
+        if (action != null) setOnClickListener(action)
+    }
 
 private fun showSyncedLinks(activity: Activity) {
     val saved = SyncedLinks.all

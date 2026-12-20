@@ -8,6 +8,7 @@ import android.os.PowerManager
 import android.util.Log
 import android.widget.Toast
 import app.pocketune.library.SyncedLinks
+import app.pocketune.ui.songCount
 import app.pocketune.util.mainThread
 import com.yausername.youtubedl_android.YoutubeDL
 import app.pocketune.util.Notifications
@@ -53,8 +54,9 @@ class DownloadService : Service() {
                 if (!updated || !DownloadQueue.contains(job.url)) throw e
                 attempt(job.url)
             }
-            DownloadQueue.remove(job.url)
-            report(if (added == 0) "Nothing new to add" else "Added $added ${if (added == 1) "song" else "songs"}")
+            val result = if (added == 0) "Nothing new to add" else "Added ${songCount(added)}"
+            DownloadQueue.finish(job.url, result)
+            report(result)
         } catch (e: YoutubeDL.CanceledException) {
             DownloadQueue.remove(job.url)
         } catch (e: Exception) {

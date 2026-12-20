@@ -3,6 +3,8 @@ package app.pocketune.util
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network as AndroidNetwork
+import android.net.NetworkCapabilities
+import java.net.Inet4Address
 
 /** Whether downloading is allowed on the current connection. */
 object Network {
@@ -15,6 +17,17 @@ object Network {
                 mainThread.postDelayed(onConnected, 2000) // give Android a moment to mark it metered or not
             }
         })
+    }
+
+    /** The phone's address on the Wi-Fi or wired network, or null. */
+    @Suppress("DEPRECATION")
+    fun localAddress(): String? = manager.allNetworks.firstNotNullOfOrNull { network ->
+        val kind = manager.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
+        val local = kind.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            kind.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        if (!local) return@firstNotNullOfOrNull null
+        manager.getLinkProperties(network)?.linkAddresses?.map { it.address }
+            ?.firstOrNull { it is Inet4Address }?.hostAddress
     }
 
     /** False on mobile data (or any metered connection) while "Wi-Fi only" is on. */

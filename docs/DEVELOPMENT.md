@@ -19,7 +19,7 @@ GitHub Actions tests it and publishes a release, which the app offers as an upda
 Needs JDK 17, the Android SDK (platform 35) and Gradle 8.10.2. There is no Gradle wrapper in the repository.
 
 ```bash
-gradle testReleaseUnitTest            # unit tests (sound effects)
+gradle testReleaseUnitTest            # unit tests (sound effects, PC control server)
 gradle assembleRelease                # phone APK (arm64)
 gradle assembleRelease -Pabi=x86_64   # emulator APK
 ```
@@ -42,6 +42,7 @@ Sources are in `app/src/main/java/app/pocketune/`.
 |---|---|
 | `download/` | yt-dlp setup and self-update, the download queue and its background service |
 | `library/` | Saved songs, cover pictures, the user's playlists (`Playlists`), synced online links (`SyncedLinks`) and trimming |
+| `remote/` | PC control: a small MCP server, its tools, and the confirmations asked on the phone |
 | `player/` | Playback (Media3 ExoPlayer), notification and lock screen controls, bass and reverb processing |
 | `effects/` | Effect presets |
 | `media/` | Copying audio between files without re-encoding |

@@ -16,12 +16,16 @@ import app.pocketune.library.Library
 import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
 import app.pocketune.player.Player
+import app.pocketune.remote.Confirmations
+import app.pocketune.remote.RemoteAccess
 import app.pocketune.util.mainThread
 
 class MainActivity : Activity() {
     private lateinit var library: LibraryScreen
     private lateinit var playing: NowPlaying
     private val maintenance = Maintenance(this)
+    private val prompt = ConfirmationPrompt(this)
+    private val ask: () -> Unit = { prompt.show() }
 
     private val refresh: () -> Unit = {
         library.refresh()
@@ -66,11 +70,15 @@ class MainActivity : Activity() {
         refresh()
         ticker.run()
         DownloadService.resume(this)
+        RemoteAccess.resume(this)
+        Confirmations.changed.add(ask)
+        prompt.show()
         maintenance.checkForUpdateOnOpen()
     }
 
     override fun onStop() {
         changes.forEach { it.remove(refresh) }
+        Confirmations.changed.remove(ask)
         mainThread.removeCallbacks(ticker)
         library.saveScroll()
         Player.savePosition()

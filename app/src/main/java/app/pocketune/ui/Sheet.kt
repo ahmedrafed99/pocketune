@@ -31,6 +31,8 @@ class Sheet(activity: Activity, title: String, subtitle: String = "") {
     fun add(layout: Int): View =
         LayoutInflater.from(context).inflate(layout, body, false).also { body.addView(it) }
 
+    fun onDismiss(action: () -> Unit) = dialog.setOnDismissListener { action() }
+
     fun show() {
         dialog.window?.apply {
             setBackgroundDrawableResource(android.R.color.transparent)

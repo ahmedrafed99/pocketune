@@ -47,6 +47,13 @@ object Playlists {
         it.copy(files = if (file in it.files) it.files - file else it.files + file)
     }
 
+    /** Adds the songs that aren't in the playlist yet. */
+    @Synchronized
+    fun add(id: String, files: List<String>) = change(id) { it.copy(files = (it.files + files).distinct()) }
+
+    @Synchronized
+    fun take(id: String, files: List<String>) = change(id) { it.copy(files = it.files - files.toSet()) }
+
     /** Adds a newly downloaded song to the playlist that mirrors an online one. */
     @Synchronized
     fun addFromLink(link: String, name: String, file: String) {

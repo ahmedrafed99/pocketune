@@ -26,6 +26,17 @@ object DownloadQueue {
     var jobs: List<Job> = emptyList()
         private set
 
+    /** Links finished since the app started, with what came of them. */
+    @Volatile
+    var finished: List<Pair<String, String>> = emptyList()
+        private set
+
+    @Synchronized
+    fun finish(url: String, result: String) {
+        finished = (finished + (url to result)).takeLast(20)
+        remove(url)
+    }
+
     fun init() {
         jobs = Prefs.pendingLinks.map { Job(it) }
     }

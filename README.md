@@ -11,7 +11,10 @@ download `pocketune.apk` and open it.
 - **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
 - **Playlists:** make your own on the **Playlists** tab. Long-press a song to add it, or to delete it from the phone.
 - **Effect:** tap the pill on the player to turn it on or off. Its **⋯** edits presets, renames the song and trims it.
-- **Menu ⋯:** synced links, updates, background playback, Wi-Fi only downloads (on by default), storage used.
+- **PC control:** turn it on in the menu, tap **Copy setup info** and paste it into Claude Code on a PC on the
+  same Wi-Fi. Claude can then search and download songs and manage playlists. It never deletes songs on its own:
+  songs in a playlist named **To delete** are removed with it, after you confirm on the phone.
+- **Menu ⋯:** synced links, PC control, updates, background playback, Wi-Fi only downloads (on by default), storage used.
 
 ## Change the app
 Edit the code (for example with Claude Code on the web) and push to `main`. It is built, tested on an

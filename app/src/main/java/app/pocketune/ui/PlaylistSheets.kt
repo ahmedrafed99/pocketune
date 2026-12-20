@@ -5,11 +5,11 @@ import android.app.AlertDialog
 import android.widget.EditText
 import android.widget.FrameLayout
 import app.pocketune.R
-import app.pocketune.library.Library
 import app.pocketune.library.Playlist
+import app.pocketune.library.PlaylistDeletion
 import app.pocketune.library.Playlists
 import app.pocketune.library.Track
-import app.pocketune.player.Player
+import app.pocketune.library.deleteSong
 
 /** What can be done with one song: put it in playlists, or delete it. */
 fun showSongSheet(activity: Activity, track: Track) {
@@ -46,8 +46,7 @@ fun showSongSheet(activity: Activity, track: Track) {
             setOnClickListener {
                 sheet.dismiss()
                 confirm(activity, track.title, "Delete this song from your phone?", "Delete") {
-                    Player.forget(track)
-                    Library.remove(track)
+                    deleteSong(track)
                 }
             }
         }
@@ -73,10 +72,9 @@ fun showPlaylistSheet(activity: Activity, playlist: Playlist) {
     row("Rename", "", R.drawable.ic_playlist) {
         askName(activity, "Rename playlist", playlist.name) { Playlists.rename(playlist.id, it) }
     }
-    row("Delete playlist", "Its songs stay on your phone", R.drawable.ic_storage) {
-        confirm(activity, playlist.name, "Delete this playlist? Its songs stay on your phone.", "Delete") {
-            Playlists.delete(playlist.id)
-        }
+    val deletion = PlaylistDeletion(playlist)
+    row("Delete playlist", deletion.note, R.drawable.ic_storage) {
+        confirm(activity, deletion.title, deletion.message, "Delete", action = deletion::run)
     }
     sheet.show()
 }
@@ -99,11 +97,16 @@ fun askName(activity: Activity, title: String, current: String = "", done: (Stri
         .show()
 }
 
-private fun confirm(activity: Activity, title: String, message: String, button: String, action: () -> Unit) {
-    AlertDialog.Builder(activity)
-        .setTitle(title)
-        .setMessage(message)
-        .setPositiveButton(button) { _, _ -> action() }
-        .setNegativeButton("Cancel", null)
-        .show()
-}
+fun confirm(
+    activity: Activity,
+    title: String,
+    message: String,
+    button: String,
+    declined: () -> Unit = {},
+    action: () -> Unit,
+): AlertDialog = AlertDialog.Builder(activity)
+    .setTitle(title)
+    .setMessage(message)
+    .setPositiveButton(button) { _, _ -> action() }
+    .setNegativeButton("Cancel") { _, _ -> declined() }
+    .show()

@@ -1,0 +1,52 @@
+"""The PC control part of smoke_test.py: talks to the app the way Claude Code does.
+
+Not run by itself; smoke_test.py calls check() with its own screen helpers.
+"""
+import json
+import re
+import urllib.request
+
+
+def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
+    tap("Menu")
+    tap("PC control")
+
+    def saved():
+        prefs = shell(f"cat /data/data/{package}/shared_prefs/state.xml")
+        token = re.search(r'name="remoteToken">(\w+)<', prefs)
+        port = re.search(r'name="remotePort" value="(\d+)"', prefs)
+        return token and port and (token[1], port[1])
+
+    # The token is made when first needed, which is when the setup info is copied.
+    tap("Copy setup info")
+    token, port = wait_for("PC control server", saved, 30)
+    shot("13-pc-control")
+    shell("input keyevent KEYCODE_BACK")
+    local = adb("forward", "tcp:0", f"tcp:{port}").decode().strip()
+
+    def request(method, **params):
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        url = f"http://127.0.0.1:{local}/mcp"
+        with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=60) as reply:
+            return json.load(reply)["result"]
+
+    def call(tool, **arguments):
+        result = request("tools/call", name=tool, arguments=arguments)
+        text = result["content"][0]["text"]
+        assert not result["isError"], f"{tool}: {text}"
+        return text
+
+    assert request("initialize")["serverInfo"]["name"] == "pocketune"
+    songs = json.loads(call("list_songs"))
+    assert len(songs) == song_files(), "list_songs doesn't match the files"
+
+    playlist = json.loads(call("create_playlist", name="To delete"))["playlist_id"]
+    call("add_to_playlist", playlist_id=playlist, song_ids=[songs[0]["song_id"]])
+    asked = json.loads(call("delete_playlist", playlist_id=playlist))["confirmation_id"]
+    assert song_files() == len(songs), "deleted without asking"
+    wait_for("confirmation on screen", lambda: "from your phone?" in screen(), 20)
+    shot("14-confirm")
+    tap("(?:Delete|DELETE)")
+    wait_for("song deleted", lambda: song_files() == len(songs) - 1, 20)
+    assert call("confirmation_status", confirmation_id=asked) == "approved and done"
