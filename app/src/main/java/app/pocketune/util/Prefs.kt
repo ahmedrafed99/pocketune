@@ -24,6 +24,7 @@ object Prefs {
         set(value) = store.edit().putStringSet("deleted", value).apply()
     var positionMs by IntPref("position")
     var repeat by IntPref("repeat")
+    var skippedVersion by IntPref("skippedVersion")
     var scrollIndex by IntPref("scrollIndex")
     var scrollOffset by IntPref("scrollOffset")
     var shuffle by BoolPref("shuffle")

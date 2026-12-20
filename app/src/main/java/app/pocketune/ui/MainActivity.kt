@@ -76,7 +76,6 @@ class MainActivity : Activity() {
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         DownloadService.resume(this)
-        maintenance.checkForUpdateDaily()
         if (state == null) handleShare(intent)
     }
 
@@ -93,6 +92,7 @@ class MainActivity : Activity() {
         Player.changed.add(refresh)
         refresh()
         ticker.run()
+        maintenance.checkForUpdateOnOpen()
     }
 
     override fun onStop() {

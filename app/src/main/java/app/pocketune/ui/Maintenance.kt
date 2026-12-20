@@ -9,6 +9,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import app.pocketune.download.Engine
+import app.pocketune.player.Player
 import app.pocketune.update.AppUpdater
 import app.pocketune.update.Release
 import app.pocketune.util.Prefs
@@ -17,16 +18,22 @@ import kotlin.concurrent.thread
 
 /** Updates and the battery exemption. */
 class Maintenance(private val activity: Activity) {
-    private val dayMs = 24 * 60 * 60 * 1000L
+    /** Keeps quick app switching from asking GitHub over and over. */
+    private val pauseMs = 5 * 60 * 1000L
+    private var offering: AlertDialog? = null
 
-    fun checkForUpdateDaily() {
-        if (System.currentTimeMillis() - Prefs.appCheckedAt > dayMs) checkForUpdate(silent = true)
+    /** Called on every open. Stays quiet while music plays, so nothing pops up while driving. */
+    fun checkForUpdateOnOpen() {
+        if (!Player.playing && System.currentTimeMillis() - Prefs.appCheckedAt > pauseMs) checkForUpdate(silent = true)
     }
 
     fun checkForUpdate(silent: Boolean = false) {
         inBackground(silent, "Couldn't check for updates", { AppUpdater.check() }) { release ->
             Prefs.appCheckedAt = System.currentTimeMillis()
-            if (release != null) offer(release) else if (!silent) toast("You have the latest version")
+            when {
+                release == null -> if (!silent) toast("You have the latest version")
+                !silent || release.version != Prefs.skippedVersion -> offer(release)
+            }
         }
     }
 
@@ -55,12 +62,12 @@ class Maintenance(private val activity: Activity) {
     }
 
     private fun offer(release: Release) {
-        if (activity.isFinishing) return
-        AlertDialog.Builder(activity)
+        if (activity.isFinishing || offering?.isShowing == true) return
+        offering = AlertDialog.Builder(activity)
             .setTitle("New version available")
             .setMessage("Version 1.${release.version} is ready. Your songs are kept.")
             .setPositiveButton("Update") { _, _ -> install(release) }
-            .setNegativeButton("Later", null)
+            .setNegativeButton("Later") { _, _ -> Prefs.skippedVersion = release.version }
             .show()
     }
 

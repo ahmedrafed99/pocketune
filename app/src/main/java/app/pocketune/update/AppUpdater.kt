@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.os.Build
 import app.pocketune.BuildConfig
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -31,6 +32,10 @@ object AppUpdater {
     fun install(context: Context, release: Release) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        // Android skips its confirmation when an app updates itself (after the first time).
+        if (Build.VERSION.SDK_INT >= 31) {
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
             session.openWrite("app.apk", 0, -1).use { out ->
