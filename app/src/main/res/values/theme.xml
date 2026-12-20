@@ -5,6 +5,7 @@
     <color name="text">#EEEEEE</color>
     <color name="mute">#8A8A8A</color>
     <color name="accent">#5AB8FF</color>
+    <color name="icon_background">#101010</color>
 
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
