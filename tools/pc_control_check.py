@@ -50,8 +50,12 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
 
     assert request("initialize")["serverInfo"]["name"] == "pocketune"
     call("say", message="Tidying your songs")
-    wait_for("note on screen", lambda: 'text="Tidying your songs"' in screen(), 20)
     shot("14-claude-here")
+    # The bubble fades after a few seconds; the note stays behind a tap on the creature.
+    tap("Claude")
+    wait_for("note in the list", lambda: 'text="Tidying your songs"' in screen(), 20)
+    shot("14-notes")
+    shell("input keyevent KEYCODE_BACK")
     songs = json.loads(call("list_songs"))
     assert len(songs) == song_files(), "list_songs doesn't match the files"
 

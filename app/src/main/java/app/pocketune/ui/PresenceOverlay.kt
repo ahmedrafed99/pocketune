@@ -7,48 +7,91 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.remote.Presence
+import app.pocketune.util.mainThread
 
-/** The glow, the buddy and Claude's latest note, over whatever screen is showing. */
+/** The glow, the creature at the top and the bubble with Claude's latest note. */
 class PresenceOverlay(private val activity: Activity) {
     private val glow = view<View>(R.id.glow)
-    private val card = view<View>(R.id.claude_card)
     private val buddy = view<BuddyView>(R.id.buddy)
+    private val bubble = view<View>(R.id.bubble)
     private val note = view<TextView>(R.id.claude_note)
+    private val heading = view<TextView>(R.id.heading)
+
+    /** The notes as last shown, to spot a new one. */
+    private var shown = Presence.notes
+    private val fade = Runnable {
+        bubble.animate().alpha(0f).translationY(-activity.dp(8).toFloat()).withEndAction { bubble.visibility = View.GONE }
+    }
 
     init {
-        card.setOnClickListener { showNotes() }
+        buddy.setOnClickListener { showNotes() }
+        bubble.setOnClickListener { showNotes() }
         view<View>(R.id.root).viewTreeObserver.addOnGlobalLayoutListener { place() }
     }
 
     fun refresh() {
-        val visibility = if (Presence.active) View.VISIBLE else View.GONE
-        glow.visibility = visibility
-        card.visibility = visibility
+        val active = Presence.active
+        glow.visibility = if (active) View.VISIBLE else View.GONE
         buddy.mood = Presence.mood
+        if (!active) hideBubble()
+        else if (shown !== Presence.notes) Presence.notes.lastOrNull()?.let(::pop)
+        shown = Presence.notes
         place()
-        note.text = Presence.notes.lastOrNull() ?: "Claude is here"
     }
 
-    /** Above the bottom bar in the library; near the top on full screens, clear of their controls. */
+    private fun pop(text: String) {
+        note.text = text
+        mainThread.removeCallbacks(fade)
+        bubble.animate().cancel()
+        bubble.visibility = View.VISIBLE
+        bubble.alpha = 1f
+        bubble.translationY = 0f
+        mainThread.postDelayed(fade, BUBBLE_MS)
+    }
+
+    private fun hideBubble() {
+        mainThread.removeCallbacks(fade)
+        bubble.animate().cancel()
+        bubble.visibility = View.GONE
+    }
+
+    /** Beside the title in the library, under the top buttons on full screens. */
     private fun place() {
-        // On the stage he is already in the picture.
-        val staged = view<View>(R.id.stage).visibility == View.VISIBLE
-        buddy.visibility = if (staged) View.GONE else View.VISIBLE
-        val full = !staged && listOf(R.id.player, R.id.effects, R.id.trim).any { view<View>(it).visibility == View.VISIBLE }
-        val mini = view<View>(R.id.mini)
-        val below = if (!staged && mini.visibility == View.VISIBLE) mini.height + activity.dp(10) else 0
-        val gravity = if (full) Gravity.TOP else Gravity.BOTTOM
-        val top = activity.dp(64)
-        val bottom = below + activity.dp(10)
-        val params = card.layoutParams as FrameLayout.LayoutParams
-        if (params.gravity == gravity && params.topMargin == top && params.bottomMargin == bottom) return
+        // On the stage he is already in the picture, and the note goes to the bottom.
+        val staged = shows(R.id.stage)
+        val full = !staged && listOf(R.id.player, R.id.effects, R.id.trim).any(::shows)
+        buddy.visibility = if (Presence.active && !staged) View.VISIBLE else View.GONE
+        // The title is cut short earlier to leave room for him.
+        val room = if (Presence.active) buddy.layoutParams.width + activity.dp(8) else 0
+        if (heading.paddingEnd != room) heading.setPaddingRelative(heading.paddingStart, 0, room, 0)
+
+        val size = buddy.layoutParams.width
+        val screen = view<View>(R.id.root).width
+        var left = (screen - size) / 2
+        var top = activity.dp(if (full) 60 else 9)
+        if (!full) {
+            val title = heading.left + heading.paddingStart +
+                minOf(heading.paint.measureText(heading.text.toString()).toInt(), heading.width - heading.paddingStart - room)
+            val buttons = listOf(R.id.sync_button, R.id.search_button, R.id.add_button, R.id.menu_button)
+                .map { view<View>(it) }.filter { it.visibility == View.VISIBLE }.minOfOrNull { it.left } ?: screen
+            left = left.coerceAtMost(buttons - size).coerceAtLeast(title + activity.dp(4))
+        }
+        move(buddy, Gravity.TOP or Gravity.LEFT, left, top, 0)
+        if (staged) move(bubble, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 0, activity.dp(14))
+        else move(bubble, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, top + size, 0)
+        view<View>(R.id.bubble_tail).visibility = if (staged) View.INVISIBLE else View.VISIBLE
+    }
+
+    private fun move(target: View, gravity: Int, left: Int, top: Int, bottom: Int) {
+        val params = target.layoutParams as FrameLayout.LayoutParams
+        if (params.gravity == gravity && params.leftMargin == left && params.topMargin == top && params.bottomMargin == bottom) return
         params.gravity = gravity
-        params.topMargin = top
-        params.bottomMargin = bottom
-        card.layoutParams = params
+        params.setMargins(left, top, 0, bottom)
+        target.layoutParams = params
     }
 
     private fun showNotes() {
+        hideBubble()
         val sheet = Sheet(activity, "Claude", if (Presence.notes.isEmpty()) "Nothing said yet." else "Newest first")
         Presence.notes.asReversed().forEach { text ->
             sheet.body.addView(TextView(sheet.context).apply {
@@ -61,5 +104,11 @@ class PresenceOverlay(private val activity: Activity) {
         sheet.show()
     }
 
+    private fun shows(id: Int) = view<View>(id).visibility == View.VISIBLE
+
     private fun <T : View> view(id: Int): T = activity.findViewById(id)
+
+    private companion object {
+        const val BUBBLE_MS = 4_000L
+    }
 }

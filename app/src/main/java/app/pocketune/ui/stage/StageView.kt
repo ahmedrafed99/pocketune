@@ -54,7 +54,7 @@ class StageView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
         canvas.translate((width - 360 * unit) / 2, 0f)
         canvas.scale(unit, unit)
         write(canvas, "Claude at work", 22f, 46f, 26f, ink, heading)
-        write(canvas, "Tap to close", 338f, 44f, 12f, mute, body, Paint.Align.RIGHT)
+        write(canvas, "Tap to hide", 338f, 44f, 12f, mute, body, Paint.Align.RIGHT)
         scene.folders.forEach { draw(canvas, it) }
         scene.cards.filter { !it.carried }.forEach { draw(canvas, it) }
         canvas.save()
