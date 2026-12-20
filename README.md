@@ -14,6 +14,7 @@ download `pocketune.apk` and open it.
 - **PC control:** turn it on in the menu, tap **Copy setup info** and paste it into Claude Code on a PC on the
   same Wi-Fi. Claude can then search and download songs and manage playlists. It never deletes songs on its own:
   songs in a playlist named **To delete** are removed with it, after you confirm on the phone.
+  While Claude is at work the screen glows, and a little creature shows the notes it writes.
 - **Menu ⋯:** synced links, PC control, updates, background playback, Wi-Fi only downloads (on by default), storage used.
 
 ## Change the app

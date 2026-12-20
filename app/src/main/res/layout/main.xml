@@ -133,4 +133,5 @@
     <include layout="@layout/player" />
     <include layout="@layout/effects" />
     <include layout="@layout/trim" />
+    <include layout="@layout/presence" />
 </FrameLayout>

@@ -57,6 +57,15 @@ class RemoteServerTest {
         assertEquals(202, post("""{"jsonrpc":"2.0","method":"notifications/initialized"}""").first)
 
     @Test
+    fun tellsWhichToolIsCalled() {
+        val called = mutableListOf<String>()
+        Mcp(listOf(echo), "1.0") { called += it.name }.run {
+            handle("""{"id":1,"method":"tools/call","params":{"name":"echo","arguments":{"text":"a"}}}""")
+        }
+        assertEquals(listOf("echo"), called)
+    }
+
+    @Test
     fun refusesAWrongToken() = assertEquals(401, post("{}", token = "guess").first)
 
     @Test

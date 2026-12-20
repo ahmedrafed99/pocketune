@@ -30,7 +30,7 @@ private fun name(args: JSONObject) =
 
 /** Songs and playlists. Songs are never deleted directly: see delete_playlist. */
 fun libraryTools(context: Context) = listOf(
-    Tool("list_songs", "Every song on the phone, newest first.") {
+    Tool("list_songs", "Every song on the phone, newest first.", mood = Mood.THINKING) {
         onMain {
             JSONArray(Library.tracks.map {
                 JSONObject().put("song_id", it.file).put("title", it.title)
@@ -41,6 +41,7 @@ fun libraryTools(context: Context) = listOf(
     Tool(
         "rename_song", "Change a song's title and artist.",
         listOf(Param("song_id", "From list_songs"), Param("title", "New title"), Param("artist", "New artist", required = false)),
+        Mood.TIDYING,
     ) { args ->
         onMain {
             val track = song(args.getString("song_id"))
@@ -50,26 +51,26 @@ fun libraryTools(context: Context) = listOf(
             "Renamed."
         }
     },
-    Tool("list_playlists", "The user's playlists and the songs in them.") {
+    Tool("list_playlists", "The user's playlists and the songs in them.", mood = Mood.THINKING) {
         onMain { JSONArray(Playlists.all.map(::describe)) }
     },
-    Tool("create_playlist", "Make an empty playlist.", listOf(Param("name", "Its name"))) {
+    Tool("create_playlist", "Make an empty playlist.", listOf(Param("name", "Its name")), Mood.TIDYING) {
         onMain { describe(Playlists.create(name(it))) }
     },
-    Tool("rename_playlist", "Rename a playlist.", listOf(PLAYLIST, Param("name", "New name"))) {
+    Tool("rename_playlist", "Rename a playlist.", listOf(PLAYLIST, Param("name", "New name")), Mood.TIDYING) {
         onMain {
             Playlists.rename(playlist(it).id, name(it))
             "Renamed."
         }
     },
-    Tool("add_to_playlist", "Put songs in a playlist.", listOf(PLAYLIST, SONGS)) {
+    Tool("add_to_playlist", "Put songs in a playlist.", listOf(PLAYLIST, SONGS), Mood.TIDYING) {
         onMain {
             val id = playlist(it).id
             Playlists.add(id, songs(it))
             describe(playlist(it))
         }
     },
-    Tool("remove_from_playlist", "Take songs out of a playlist. They stay on the phone.", listOf(PLAYLIST, SONGS)) {
+    Tool("remove_from_playlist", "Take songs out of a playlist. They stay on the phone.", listOf(PLAYLIST, SONGS), Mood.TIDYING) {
         onMain {
             Playlists.take(playlist(it).id, songs(it))
             describe(playlist(it))
@@ -80,7 +81,7 @@ fun libraryTools(context: Context) = listOf(
         "Ask to delete a playlist; the user must confirm on the phone, then check confirmation_status. " +
             "Songs stay, except for a playlist named \"$TO_DELETE\": its songs are deleted from the phone too. " +
             "That is the only way to delete songs, so to delete some, put them in that playlist and delete it.",
-        listOf(PLAYLIST),
+        listOf(PLAYLIST), Mood.TIDYING,
     ) {
         onMain {
             val deletion = PlaylistDeletion(playlist(it))

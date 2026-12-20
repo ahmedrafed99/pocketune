@@ -31,6 +31,29 @@ class Sheet(activity: Activity, title: String, subtitle: String = "") {
     fun add(layout: Int): View =
         LayoutInflater.from(context).inflate(layout, body, false).also { body.addView(it) }
 
+    /** Turns the title into a way back to where this sheet was opened from. */
+    fun onBack(action: () -> Unit) = root.findViewById<TextView>(R.id.sheet_title).run {
+        text = "‹  $text"
+        setOnClickListener {
+            dismiss()
+            action()
+        }
+    }
+
+    /** A small label over a group of lines. */
+    fun section(title: String) = body.addView(TextView(context).apply {
+        text = title.uppercase()
+        textSize = 11.5f
+        letterSpacing = 0.08f
+        setTextColor(context.getColor(R.color.mute))
+        setPadding(context.dp(22), context.dp(12), context.dp(22), context.dp(2))
+    })
+
+    /** For a full-width control of the given height. */
+    fun rowParams(height: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height).apply {
+        setMargins(context.dp(22), context.dp(10), context.dp(22), 0)
+    }
+
     fun onDismiss(action: () -> Unit) = dialog.setOnDismissListener { action() }
 
     fun show() {

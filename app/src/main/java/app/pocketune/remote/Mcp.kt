@@ -3,11 +3,16 @@ package app.pocketune.remote
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** What Claude is up to, as shown on the phone. */
+enum class Mood { THINKING, SEARCHING, DOWNLOADING, TIDYING, DONE }
+
 /** One thing the PC can ask for. [run] returns text or JSON, and throws to report a problem. */
 class Tool(
     val name: String,
     val description: String,
     val params: List<Param> = emptyList(),
+    /** The mood calling it puts Claude in; null keeps the current one. */
+    val mood: Mood? = null,
     val run: (JSONObject) -> Any,
 )
 
@@ -15,7 +20,12 @@ class Tool(
 class Param(val name: String, val description: String, val list: Boolean = false, val required: Boolean = true)
 
 /** The Model Context Protocol, as far as a tool server needs it (JSON-RPC over HTTP). */
-class Mcp(private val tools: List<Tool>, private val version: String) {
+class Mcp(
+    private val tools: List<Tool>,
+    private val version: String,
+    private val instructions: String = "",
+    private val onCall: (Tool) -> Unit = {},
+) {
     fun handle(body: String): Reply {
         val request = runCatching { JSONObject(body) }.getOrNull()
             ?: return error(JSONObject.NULL, -32700, "Not JSON")
@@ -28,7 +38,8 @@ class Mcp(private val tools: List<Tool>, private val version: String) {
                 JSONObject()
                     .put("protocolVersion", params.optString("protocolVersion", "2025-06-18"))
                     .put("capabilities", JSONObject().put("tools", JSONObject()))
-                    .put("serverInfo", JSONObject().put("name", "pocketune").put("version", version)),
+                    .put("serverInfo", JSONObject().put("name", "pocketune").put("version", version))
+                    .put("instructions", instructions),
             )
             "ping" -> result(id, JSONObject())
             "tools/list" -> result(id, JSONObject().put("tools", JSONArray(tools.map { describe(it) })))
@@ -40,6 +51,7 @@ class Mcp(private val tools: List<Tool>, private val version: String) {
     private fun call(id: Any, params: JSONObject): Reply {
         val tool = tools.firstOrNull { it.name == params.optString("name") }
             ?: return error(id, -32602, "Unknown tool")
+        onCall(tool)
         val arguments = params.optJSONObject("arguments") ?: JSONObject()
         val outcome = runCatching {
             val missing = tool.params.filter { it.required && !arguments.has(it.name) }

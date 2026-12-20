@@ -17,15 +17,19 @@ import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
 import app.pocketune.player.Player
 import app.pocketune.remote.Confirmations
+import app.pocketune.remote.Presence
 import app.pocketune.remote.RemoteAccess
 import app.pocketune.util.mainThread
 
 class MainActivity : Activity() {
     private lateinit var library: LibraryScreen
     private lateinit var playing: NowPlaying
+    private lateinit var claude: PresenceOverlay
     private val maintenance = Maintenance(this)
     private val prompt = ConfirmationPrompt(this)
     private val ask: () -> Unit = { prompt.show() }
+
+    private val showClaude: () -> Unit = { claude.refresh() }
 
     private val refresh: () -> Unit = {
         library.refresh()
@@ -47,6 +51,7 @@ class MainActivity : Activity() {
         val onPlay = { maintenance.allowBackground(askedByUser = false) }
         library = LibraryScreen(this, onPlay)
         playing = NowPlaying(this, onPlay)
+        claude = PresenceOverlay(this)
 
         click(R.id.add_button) { showAddSheet(this, ::addLink) }
         click(R.id.menu_button) { showSettingsSheet(this, maintenance) }
@@ -73,12 +78,15 @@ class MainActivity : Activity() {
         RemoteAccess.resume(this)
         Confirmations.changed.add(ask)
         prompt.show()
+        Presence.changed.add(showClaude)
+        claude.refresh()
         maintenance.checkForUpdateOnOpen()
     }
 
     override fun onStop() {
         changes.forEach { it.remove(refresh) }
         Confirmations.changed.remove(ask)
+        Presence.changed.remove(showClaude)
         mainThread.removeCallbacks(ticker)
         library.saveScroll()
         Player.savePosition()

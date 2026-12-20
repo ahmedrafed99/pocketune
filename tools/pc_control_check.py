@@ -10,6 +10,7 @@ import urllib.request
 def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
     tap("Menu")
     tap("PC control")
+    tap("Let Claude manage my music")
 
     def saved():
         prefs = shell(f"cat /data/data/{package}/shared_prefs/state.xml")
@@ -38,6 +39,9 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
         return text
 
     assert request("initialize")["serverInfo"]["name"] == "pocketune"
+    call("say", message="Tidying your songs")
+    wait_for("note on screen", lambda: 'text="Tidying your songs"' in screen(), 20)
+    shot("14-claude-here")
     songs = json.loads(call("list_songs"))
     assert len(songs) == song_files(), "list_songs doesn't match the files"
 
@@ -46,7 +50,7 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
     asked = json.loads(call("delete_playlist", playlist_id=playlist))["confirmation_id"]
     assert song_files() == len(songs), "deleted without asking"
     wait_for("confirmation on screen", lambda: "from your phone?" in screen(), 20)
-    shot("14-confirm")
+    shot("15-confirm")
     tap("(?:Delete|DELETE)")
     wait_for("song deleted", lambda: song_files() == len(songs) - 1, 20)
     assert call("confirmation_status", confirmation_id=asked) == "approved and done"

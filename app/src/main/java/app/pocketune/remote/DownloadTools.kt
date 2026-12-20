@@ -11,11 +11,11 @@ import org.json.JSONObject
 fun downloadTools(context: Context) = listOf(
     Tool(
         "search_songs", "Search YouTube. Returns title, uploader, length and url of the best matches.",
-        listOf(Param("query", "Song and artist")),
+        listOf(Param("query", "Song and artist")), Mood.SEARCHING,
     ) { Search.find(context, it.getString("query")) },
     Tool(
         "download", "Queue links (songs or playlists) for download. Check download_status afterwards.",
-        listOf(Param("urls", "Links to download", list = true)),
+        listOf(Param("urls", "Links to download", list = true)), Mood.DOWNLOADING,
     ) { args ->
         val urls = args.strings("urls")
         require(urls.all { it.startsWith("http://") || it.startsWith("https://") }) { "Links must start with http" }

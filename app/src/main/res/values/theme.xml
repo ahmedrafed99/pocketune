@@ -8,6 +8,7 @@
     <color name="accent">#DCB873</color>
     <color name="accent_deep">#B98A32</color>
     <color name="on_accent">#16120A</color>
+    <color name="claude">#D97757</color>
     <color name="icon_background">#101010</color>
 
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">

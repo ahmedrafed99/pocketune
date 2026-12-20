@@ -23,8 +23,10 @@ object Network {
     @Suppress("DEPRECATION")
     fun localAddress(): String? = manager.allNetworks.firstNotNullOfOrNull { network ->
         val kind = manager.getNetworkCapabilities(network) ?: return@firstNotNullOfOrNull null
-        val local = kind.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            kind.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        // A VPN over Wi-Fi counts as Wi-Fi too, but the PC can't reach its address.
+        val local = !kind.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+            (kind.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                kind.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
         if (!local) return@firstNotNullOfOrNull null
         manager.getLinkProperties(network)?.linkAddresses?.map { it.address }
             ?.firstOrNull { it is Inet4Address }?.hostAddress

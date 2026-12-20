@@ -158,7 +158,7 @@ def main(apk):
     shot("9-synced")
     tap("Menu")
     time.sleep(1)
-    assert 'text="Download on Wi-Fi only"' in screen(), "the settings are missing"
+    assert 'text="Wi-Fi only"' in screen(), "the settings are missing"
     shot("10-settings")
     shell("input keyevent KEYCODE_BACK")
     tap("Playlists")

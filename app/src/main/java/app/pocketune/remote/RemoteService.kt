@@ -7,12 +7,16 @@ import android.util.Log
 import app.pocketune.BuildConfig
 import app.pocketune.util.Notifications
 import app.pocketune.util.Prefs
+import app.pocketune.util.mainThread
 
 /** Keeps the PC control server reachable while it is switched on. */
 class RemoteService : Service() {
     private var server: HttpServer? = null
+    private val update: () -> Unit = { Notifications.show(this, Notifications.REMOTE_ID, notification()) }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() = Presence.changed.add(update)
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         startForeground(Notifications.REMOTE_ID, notification())
@@ -24,7 +28,10 @@ class RemoteService : Service() {
     }
 
     private fun start() {
-        val mcp = Mcp(downloadTools(applicationContext) + libraryTools(applicationContext), BuildConfig.VERSION_NAME)
+        val tools = downloadTools(applicationContext) + libraryTools(applicationContext) + sayTools()
+        val mcp = Mcp(tools, BuildConfig.VERSION_NAME, INSTRUCTIONS) { tool ->
+            mainThread.post { Presence.seen(tool.mood) }
+        }
         // The last port used comes first, so the address on the PC keeps working.
         val preferred = Prefs.remotePort.takeIf { it != 0 } ?: RemoteAccess.DEFAULT_PORT
         server = HttpServer(preferred, { RemoteAccess.token }, mcp::handle).also {
@@ -35,12 +42,16 @@ class RemoteService : Service() {
     }
 
     private fun notification() = Notifications.builder(this, Notifications.REMOTE)
-        .setContentTitle("PC control is on")
-        .setContentText(RemoteAccess.url ?: "Connect to Wi-Fi to use it")
+        .setContentTitle(if (Presence.active) "Claude is here" else "PC control is on")
+        .setContentText(
+            Presence.notes.lastOrNull()?.takeIf { Presence.active } ?: RemoteAccess.url ?: "Connect to Wi-Fi to use it",
+        )
         .setOngoing(true)
         .build()
 
     override fun onDestroy() {
+        Presence.changed.remove(update)
+        Presence.clear()
         server?.close()
         server = null
         RemoteAccess.port = 0
