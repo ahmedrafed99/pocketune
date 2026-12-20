@@ -89,7 +89,7 @@ class Dsp(sampleRate: Int, private val channels: Int) {
     }
 
     /** A Freeverb-style room: parallel echoes, then smeared so they blend. */
-    private class Room(sampleRate: Int, spread: Int) {
+    private class Room(private val sampleRate: Int, private val spread: Int) {
         private fun line(samples: Int) = FloatArray((samples + spread) * sampleRate / 44100)
 
         private val combs = intArrayOf(1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617).map { line(it) }
