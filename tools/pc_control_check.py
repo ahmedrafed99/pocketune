@@ -4,6 +4,7 @@ Not run by itself; smoke_test.py calls check() with its own screen helpers.
 """
 import json
 import re
+import time
 import urllib.request
 
 
@@ -47,6 +48,12 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
 
     playlist = json.loads(call("create_playlist", name="To delete"))["playlist_id"]
     call("add_to_playlist", playlist_id=playlist, song_ids=[songs[0]["song_id"]])
+    wait_for("Claude acting it out", lambda: 'content-desc="Claude at work"' in screen(), 20)
+    time.sleep(1)
+    shot("16-stage")
+    time.sleep(2)
+    shot("17-stage-later")
+    tap("Claude at work")
     asked = json.loads(call("delete_playlist", playlist_id=playlist))["confirmation_id"]
     assert song_files() == len(songs), "deleted without asking"
     wait_for("confirmation on screen", lambda: "from your phone?" in screen(), 20)

@@ -19,12 +19,14 @@ import app.pocketune.player.Player
 import app.pocketune.remote.Confirmations
 import app.pocketune.remote.Presence
 import app.pocketune.remote.RemoteAccess
+import app.pocketune.ui.stage.StageDirector
 import app.pocketune.util.mainThread
 
 class MainActivity : Activity() {
     private lateinit var library: LibraryScreen
     private lateinit var playing: NowPlaying
     private lateinit var claude: PresenceOverlay
+    private lateinit var stage: StageDirector
     private val maintenance = Maintenance(this)
     private val prompt = ConfirmationPrompt(this)
     private val ask: () -> Unit = { prompt.show() }
@@ -52,6 +54,7 @@ class MainActivity : Activity() {
         library = LibraryScreen(this, onPlay)
         playing = NowPlaying(this, onPlay)
         claude = PresenceOverlay(this)
+        stage = StageDirector(this)
 
         click(R.id.add_button) { showAddSheet(this, ::addLink) }
         click(R.id.menu_button) { showSettingsSheet(this, maintenance) }
@@ -80,13 +83,20 @@ class MainActivity : Activity() {
         prompt.show()
         Presence.changed.add(showClaude)
         claude.refresh()
+        stage.start()
         maintenance.checkForUpdateOnOpen()
+    }
+
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        if (::stage.isInitialized && !stage.isOpen) stage.touched()
     }
 
     override fun onStop() {
         changes.forEach { it.remove(refresh) }
         Confirmations.changed.remove(ask)
         Presence.changed.remove(showClaude)
+        stage.stop()
         mainThread.removeCallbacks(ticker)
         library.saveScroll()
         Player.savePosition()

@@ -25,14 +25,18 @@ class PresenceOverlay(private val activity: Activity) {
         glow.visibility = visibility
         card.visibility = visibility
         buddy.mood = Presence.mood
+        place()
         note.text = Presence.notes.lastOrNull() ?: "Claude is here"
     }
 
     /** Above the bottom bar in the library; near the top on full screens, clear of their controls. */
     private fun place() {
-        val full = listOf(R.id.player, R.id.effects, R.id.trim).any { view<View>(it).visibility == View.VISIBLE }
+        // On the stage he is already in the picture.
+        val staged = view<View>(R.id.stage).visibility == View.VISIBLE
+        buddy.visibility = if (staged) View.GONE else View.VISIBLE
+        val full = !staged && listOf(R.id.player, R.id.effects, R.id.trim).any { view<View>(it).visibility == View.VISIBLE }
         val mini = view<View>(R.id.mini)
-        val below = if (mini.visibility == View.VISIBLE) mini.height + activity.dp(10) else 0
+        val below = if (!staged && mini.visibility == View.VISIBLE) mini.height + activity.dp(10) else 0
         val gravity = if (full) Gravity.TOP else Gravity.BOTTOM
         val top = activity.dp(64)
         val bottom = below + activity.dp(10)
