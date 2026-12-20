@@ -6,9 +6,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** [link] is set when the playlist is filled by a synced online playlist. */
-data class Playlist(val id: String, val name: String, val files: List<String> = emptyList(), val link: String = "") {
+data class Playlist(
+    override val id: String,
+    override val name: String,
+    val files: List<String> = emptyList(),
+    val link: String = "",
+) : Group {
     /** Its songs in order, leaving out any that are gone. */
-    val tracks get() = files.mapNotNull { Library.find(it) }
+    override val tracks get() = files.mapNotNull { Library.find(it) }
 }
 
 /** The user's own groups of songs. A song can be in several. */

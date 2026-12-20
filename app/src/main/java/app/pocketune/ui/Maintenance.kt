@@ -12,6 +12,7 @@ import app.pocketune.download.Engine
 import app.pocketune.player.Player
 import app.pocketune.update.AppUpdater
 import app.pocketune.update.Release
+import app.pocketune.util.Network
 import app.pocketune.util.Prefs
 import app.pocketune.util.mainThread
 import kotlin.concurrent.thread
@@ -41,8 +42,8 @@ class Maintenance(private val activity: Activity) {
             )
             if (release == null) toast("$state You have the latest app.")
             else {
-                toast(state)
-                offer(release)
+                toast("$state Getting version 1.${release.version}…")
+                prepare(release, askedByUser = true)
             }
         }
     }
@@ -50,7 +51,7 @@ class Maintenance(private val activity: Activity) {
     private fun checkAppQuietly() {
         inBackground(true, "", { AppUpdater.check() }) { release ->
             Prefs.appCheckedAt = System.currentTimeMillis()
-            if (release != null && release.version != Prefs.skippedVersion) offer(release)
+            if (release != null && release.version != Prefs.skippedVersion) prepare(release, askedByUser = false)
         }
     }
 
@@ -73,11 +74,30 @@ class Maintenance(private val activity: Activity) {
         }
     }
 
+    /**
+     * Downloads before asking, so that Update installs at once.
+     * With "Wi-Fi only" on and no Wi-Fi, asks first instead.
+     */
+    private fun prepare(release: Release, askedByUser: Boolean) {
+        val context = activity.applicationContext
+        if (!AppUpdater.isDownloaded(context, release) && !Network.mayDownload()) return offer(release)
+        inBackground(!askedByUser, "Couldn't download the update", { AppUpdater.download(context, release) }) {
+            // Music may have started during the download: ask on a later open instead.
+            if (!askedByUser && Player.playing) askAgainSoon() else offer(release)
+        }
+    }
+
+    /** Lets the next open check again without waiting. */
+    private fun askAgainSoon() {
+        Prefs.appCheckedAt = 0
+    }
+
     private fun offer(release: Release) {
-        if (activity.isFinishing || offering?.isShowing == true) return
+        if (activity.isFinishing || activity.isDestroyed || offering?.isShowing == true) return
+        val ready = AppUpdater.isDownloaded(activity, release)
         offering = AlertDialog.Builder(activity)
-            .setTitle("New version available")
-            .setMessage("Version 1.${release.version} is ready. Your songs are kept.")
+            .setTitle(if (ready) "Update ready" else "New version available")
+            .setMessage("Version 1.${release.version}. Installing closes Pocketune. Your songs are kept.")
             .setPositiveButton("Update") { _, _ -> install(release) }
             .setNegativeButton("Later") { _, _ -> Prefs.skippedVersion = release.version }
             .show()
@@ -85,14 +105,16 @@ class Maintenance(private val activity: Activity) {
 
     private fun install(release: Release) {
         if (!activity.packageManager.canRequestPackageInstalls()) {
-            toast("Allow installs from Pocketune, then check for updates again")
+            toast("Allow installs from Pocketune, then come back")
+            askAgainSoon()
             activity.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
             )
             return
         }
-        toast("Downloading the update…")
-        inBackground(false, "Update failed", { AppUpdater.install(activity.applicationContext, release) }) {}
+        val context = activity.applicationContext
+        toast(if (AppUpdater.isDownloaded(context, release)) "Installing…" else "Downloading the update…")
+        inBackground(false, "Update failed", { AppUpdater.install(context, AppUpdater.download(context, release)) }) {}
     }
 
     private fun <T> inBackground(silent: Boolean, failure: String, work: () -> T, done: (T) -> Unit) {

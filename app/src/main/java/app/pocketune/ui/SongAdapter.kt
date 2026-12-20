@@ -9,17 +9,21 @@ import app.pocketune.R
 import app.pocketune.download.DownloadQueue
 import app.pocketune.download.DownloadService
 import app.pocketune.download.Job
+import app.pocketune.library.Artist
+import app.pocketune.library.Artists
+import app.pocketune.library.Group
 import app.pocketune.library.Library
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.Track
+import app.pocketune.library.findGroup
 import app.pocketune.player.Player
 import app.pocketune.util.Prefs
 
 /** The first line of the Playlists tab. */
 object NewPlaylist
 
-/** What the current view lists: songs (with downloads on top), playlists, or one playlist's songs. */
+/** What the current view lists: songs (with downloads on top), playlists or artists, or one of their songs. */
 class SongAdapter(private val context: Context) : BaseAdapter() {
     private var items: List<Any> = emptyList()
     var query = ""
@@ -28,20 +32,21 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
             refresh()
         }
 
-    /** The playlist being looked at, or null. */
-    val open: Playlist? get() = if (Prefs.playlistsTab) Playlists.find(Prefs.openPlaylist) else null
+    /** The playlist or artist being looked at, or null. */
+    val open: Group? get() = if (Tab.current == Tab.SONGS) null else findGroup(Prefs.openGroup)
 
     /** The songs of the current view, before searching. */
-    val songs: List<Track> get() = open?.tracks ?: if (Prefs.playlistsTab) emptyList() else Library.tracks
+    val songs: List<Track> get() = open?.tracks ?: if (Tab.current == Tab.SONGS) Library.tracks else emptyList()
 
     private fun matches(vararg texts: String) = texts.any { it.contains(query, ignoreCase = true) }
 
     fun refresh() {
         val found = songs.filter { matches(it.title, it.artist) }
         items = when {
-            !Prefs.playlistsTab -> DownloadQueue.jobs + found
-            open == null -> listOf(NewPlaylist) + Playlists.all.filter { matches(it.name) }
-            else -> found
+            open != null -> found
+            Tab.current == Tab.SONGS -> DownloadQueue.jobs + found
+            Tab.current == Tab.PLAYLISTS -> listOf(NewPlaylist) + Playlists.all.filter { matches(it.name) }
+            else -> Artists.all.filter { matches(it.name) }
         }
         notifyDataSetChanged()
     }
@@ -61,6 +66,7 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
                 item.name, songCount(item.tracks.size) + if (item.link.isEmpty()) "" else ", synced", "›",
                 covers = item.tracks, icon = R.drawable.ic_playlist,
             )
+            is Artist -> row.bindRow(item.name, songCount(item.tracks.size), "›", covers = item.tracks)
             is NewPlaylist -> row.bindRow("New playlist", icon = R.drawable.ic_plus)
             is Job -> bindJob(row, item)
         }

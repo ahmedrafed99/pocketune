@@ -17,7 +17,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import app.pocketune.effects.Preset
 import app.pocketune.effects.Presets
 import app.pocketune.library.Library
-import app.pocketune.library.Playlists
+import app.pocketune.library.findGroup
 import app.pocketune.library.Track
 import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
@@ -175,7 +175,7 @@ object Player {
         changed.emit()
     }
 
-    /** Plays a playlist (or the library when [queue] is empty) from the top, or shuffled. */
+    /** Plays a playlist or an artist (or the library when [queue] is empty) from the top, or shuffled. */
     fun playAll(queue: String, shuffled: Boolean) {
         Prefs.queue = queue
         shuffle = shuffled
@@ -185,7 +185,7 @@ object Player {
         first?.let { Library.find(it) }?.let { open(it) }
     }
 
-    private fun filesOf(queue: String) = (Playlists.find(queue)?.tracks ?: Library.tracks).map { it.file }
+    private fun filesOf(queue: String) = (findGroup(queue)?.tracks ?: Library.tracks).map { it.file }
 
     /** What next and previous move through. A song outside its playlist falls back to the library. */
     private fun queueFiles() = filesOf(Prefs.queue).takeIf { currentFile in it } ?: filesOf("")

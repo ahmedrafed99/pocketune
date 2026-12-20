@@ -25,7 +25,7 @@ fun showSettingsSheet(activity: Activity, maintenance: Maintenance) {
     sheet.section("Downloads")
     val synced = SyncedLinks.all.size
     sheet.setting(
-        R.drawable.ic_playlist, "Synced links", "$synced ${if (synced == 1) "playlist" else "playlists"}", "›",
+        R.drawable.ic_playlist, "Synced links", counted(synced, "playlist"), "›",
     ) {
         sheet.dismiss()
         showSyncedLinks(activity)

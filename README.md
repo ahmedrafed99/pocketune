@@ -10,6 +10,7 @@ download `pocketune.apk` and open it.
 - **Add a song:** share a video to Pocketune, or copy its link and tap **+**.
 - **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
 - **Playlists:** make your own on the **Playlists** tab. Long-press a song to add it, or to delete it from the phone.
+- **Artists:** the **Artists** tab groups your songs by artist; open one to play or shuffle it.
 - **Effect:** tap the pill on the player to turn it on or off. Its **⋯** edits presets, renames the song and trims it.
 - **PC control:** turn it on in the menu, tap **Copy setup info** and paste it into Claude Code on a PC on the
   same Wi-Fi. Claude can then search and download songs and manage playlists. It never deletes songs on its own:
@@ -20,7 +21,7 @@ download `pocketune.apk` and open it.
 
 ## Change the app
 Edit the code (for example with Claude Code on the web) and push to `main`. It is built, tested on an
-emulator and released automatically. The app then offers the update.
+emulator and released automatically. The app downloads the update and offers to install it.
 See the [developer guide](docs/DEVELOPMENT.md) for building, testing, signing and releases.
 
 The signing key is stored in the repository secrets, and its backup in the git-ignored `secrets/` folder.

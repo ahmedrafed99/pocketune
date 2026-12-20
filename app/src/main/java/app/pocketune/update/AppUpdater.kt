@@ -5,12 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import java.io.File
+import java.io.IOException
 import app.pocketune.BuildConfig
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class Release(val version: Int, val apkUrl: String)
+data class Release(val version: Int, val apkUrl: String, val size: Long)
 
 /** Fetches new versions of the app from its GitHub releases. Call off the main thread. */
 object AppUpdater {
@@ -25,11 +27,34 @@ object AppUpdater {
         val assets = json.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
             .first { it.getString("name").endsWith(".apk") }
-        return Release(version, apk.getString("browser_download_url"))
+        return Release(version, apk.getString("browser_download_url"), apk.getLong("size"))
     }
 
-    /** Downloads the new version and hands it to Android, which asks the user to confirm. */
-    fun install(context: Context, release: Release) {
+    private fun folder(context: Context) = File(context.cacheDir, "updates")
+
+    private fun fileOf(context: Context, release: Release) = File(folder(context), "${release.version}.apk")
+
+    fun isDownloaded(context: Context, release: Release) = fileOf(context, release).length() == release.size
+
+    /** Fetches the new version, unless it is already here, and returns its file. */
+    @Synchronized
+    fun download(context: Context, release: Release): File {
+        val apk = fileOf(context, release)
+        if (isDownloaded(context, release)) return apk
+        clear(context)
+        val part = File(apk.path + ".part").apply { parentFile?.mkdirs() }
+        open(release.apkUrl).inputStream.use { from -> part.outputStream().use { from.copyTo(it) } }
+        if (part.length() != release.size || !part.renameTo(apk)) throw IOException("The download is incomplete")
+        return apk
+    }
+
+    /** Deletes downloaded versions. */
+    fun clear(context: Context) {
+        folder(context).deleteRecursively()
+    }
+
+    /** Hands a downloaded version to Android, which may ask the user to confirm. */
+    fun install(context: Context, apk: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         // Android skips its confirmation when an app updates itself (after the first time).
@@ -40,7 +65,7 @@ object AppUpdater {
         try {
             installer.openSession(id).use { session ->
                 session.openWrite("app.apk", 0, -1).use { out ->
-                    open(release.apkUrl).inputStream.use { it.copyTo(out) }
+                    apk.inputStream().use { it.copyTo(out) }
                     session.fsync(out)
                 }
                 val result = PendingIntent.getBroadcast(

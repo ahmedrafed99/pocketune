@@ -16,7 +16,7 @@
             android:paddingTop="8dp"
             android:paddingEnd="6dp">
 
-            <ImageButton android:id="@+id/back_button" style="@style/HeaderButton" android:layout_marginStart="6dp" android:contentDescription="Back to playlists" android:rotation="90" android:src="@drawable/ic_down" android:visibility="gone" />
+            <ImageButton android:id="@+id/back_button" style="@style/HeaderButton" android:layout_marginStart="6dp" android:contentDescription="Back" android:rotation="90" android:src="@drawable/ic_down" android:visibility="gone" />
 
             <TextView
                 android:id="@+id/heading"
@@ -52,6 +52,7 @@
 
             <TextView android:id="@+id/tab_songs" style="@style/Tab" android:text="Songs" />
             <TextView android:id="@+id/tab_playlists" style="@style/Tab" android:text="Playlists" />
+            <TextView android:id="@+id/tab_artists" style="@style/Tab" android:text="Artists" />
         </LinearLayout>
 
         <TextView

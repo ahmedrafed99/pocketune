@@ -9,6 +9,8 @@ import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.download.DownloadService
 import app.pocketune.download.Job
+import app.pocketune.library.Artists
+import app.pocketune.library.Group
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
@@ -16,7 +18,7 @@ import app.pocketune.library.Track
 import app.pocketune.player.PlayerService
 import app.pocketune.util.Prefs
 
-/** The main screen: the Songs and Playlists tabs, search, and the list. */
+/** The main screen: the Songs, Playlists and Artists tabs, search, and the list. */
 class LibraryScreen(private val activity: Activity, private val onPlay: () -> Unit) {
     private val list = view<ListView>(R.id.list)
     private val search = view<EditText>(R.id.search)
@@ -34,9 +36,8 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
             adapter.query = it
         })
 
-        click(R.id.tab_songs) { showTab(playlists = false) }
-        click(R.id.tab_playlists) { showTab(playlists = true) }
-        click(R.id.back_button) { openPlaylist("") }
+        Tab.entries.forEach { tab -> click(tab.view) { showTab(tab) } }
+        click(R.id.back_button) { openGroup("") }
         click(R.id.search_button) { toggleSearch() }
         click(R.id.play_all) { playAll(shuffled = false) }
         click(R.id.shuffle_all) { playAll(shuffled = true) }
@@ -49,13 +50,13 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     fun refresh() {
         adapter.refresh()
-        val playlists = Prefs.playlistsTab
+        val tab = Tab.current
         val open = adapter.open
         val songs = adapter.songs
 
         view<TextView>(R.id.heading).apply {
             text = open?.name ?: "Library"
-            // A playlist's name shares the line with the back button, so it gets less room.
+            // An open group's name shares the line with the back button, so it gets less room.
             textSize = if (open == null) 28f else 22f
             setPaddingRelative(context.dp(if (open == null) 22 else 4), 0, 0, 0)
         }
@@ -63,19 +64,17 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         view<View>(R.id.back_button).visibility = shownIf(open != null)
         view<View>(R.id.sync_button).visibility = shownIf(SyncedLinks.all.isNotEmpty() && open == null)
         view<View>(R.id.tabs).visibility = shownIf(open == null)
-        mark(R.id.tab_songs, !playlists)
-        mark(R.id.tab_playlists, playlists)
-        view<TextView>(R.id.count).text = if (playlists && open == null) {
-            val count = Playlists.all.size
-            "$count ${if (count == 1) "playlist" else "playlists"}"
-        } else {
-            val minutes = songs.sumOf { it.durationMs } / 60_000
-            "${songCount(songs.size)}, $minutes min"
+        Tab.entries.forEach { mark(it.view, it == tab) }
+        view<TextView>(R.id.count).text = when {
+            open != null || tab == Tab.SONGS -> "${songCount(songs.size)}, ${songs.sumOf { it.durationMs } / 60_000} min"
+            tab == Tab.PLAYLISTS -> counted(Playlists.all.size, "playlist")
+            else -> counted(Artists.all.size, "artist")
         }
         view<View>(R.id.play_actions).visibility = shownIf(songs.isNotEmpty())
         view<TextView>(R.id.empty).text = when {
             Prefs.search.isNotEmpty() -> "Nothing matches your search."
             open != null -> "This playlist is empty.\nPress and hold a song to add it."
+            tab == Tab.ARTISTS -> "No artists yet.\nThey appear as you save songs."
             else -> "No songs yet.\nShare a video to Pocketune, or tap + above."
         }
     }
@@ -85,26 +84,26 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         Prefs.scrollOffset = list.getChildAt(0)?.let { it.top - list.paddingTop } ?: 0
     }
 
-    /** Closes search or an open playlist. Returns false if there was nothing to close. */
+    /** Closes search or an open playlist or artist. Returns false if there was nothing to close. */
     fun back(): Boolean {
         when {
             search.visibility == View.VISIBLE -> toggleSearch()
-            adapter.open != null -> openPlaylist("")
+            adapter.open != null -> openGroup("")
             else -> return false
         }
         return true
     }
 
     /** New downloads show up on the Songs tab. */
-    fun showSongs() = showTab(playlists = false)
+    fun showSongs() = showTab(Tab.SONGS)
 
-    private fun showTab(playlists: Boolean) {
-        Prefs.playlistsTab = playlists
-        openPlaylist("")
+    private fun showTab(tab: Tab) {
+        Tab.current = tab
+        openGroup("")
     }
 
-    private fun openPlaylist(id: String) {
-        Prefs.openPlaylist = id
+    private fun openGroup(id: String) {
+        Prefs.openGroup = id
         refresh()
         list.setSelection(0)
     }
@@ -126,7 +125,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
                 }
                 onPlay()
             }
-            is Playlist -> openPlaylist(item.id)
+            is Group -> openGroup(item.id)
             is NewPlaylist -> askName(activity, "New playlist") { Playlists.create(it) }
             is Job -> when {
                 item.error != null -> DownloadService.add(activity, item.url)

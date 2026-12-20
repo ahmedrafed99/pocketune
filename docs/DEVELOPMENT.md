@@ -99,6 +99,6 @@ To sign a local build the same way, set `KEYSTORE_FILE` to the keystore's full p
 ## How updates reach the phone
 
 The app asks the GitHub API for the latest release when it is opened (not while music plays, and at most every
-5 minutes). If the version is newer it downloads the APK and hands it to Android's installer. The repository name
-comes from `GITHUB_REPOSITORY` at build time, so a fork updates from its own releases, provided the repository is
+5 minutes). If the version is newer it downloads the APK, then offers to install it (with "Wi-Fi only" on and no
+Wi-Fi it asks before downloading). The repository name comes from `GITHUB_REPOSITORY` at build time, so a fork updates from its own releases, provided the repository is
 public.

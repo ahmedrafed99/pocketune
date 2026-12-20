@@ -170,6 +170,17 @@ def main(apk):
     shot("12-playlist-open")
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
+    tap("Artists")
+    time.sleep(1)
+    shot("12b-artists")
+    tap("Unknown artist")  # the test videos carry no artist
+    time.sleep(1)
+    assert 'text="testsong"' in screen(), "the artist's songs are not listed"
+    shot("12c-artist-open")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    tap("Playlists")
+    time.sleep(1)
     pc_control_check.check(adb, shell, tap, shot, wait_for, screen, PACKAGE, lambda: len(shell(f"ls {MUSIC}").split()))
     print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")

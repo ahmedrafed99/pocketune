@@ -19,11 +19,12 @@ object Prefs {
         set(value) = store.edit().putStringSet("pending", value).apply()
     var syncedLinks by StringPref("playlists")
     var playlists by StringPref("userPlaylists")
-    /** The playlist being played; empty for the whole library. */
+    /** The playlist or artist being played; empty for the whole library. */
     var queue by StringPref("queue")
-    /** The playlist being looked at; empty for the list of them. */
-    var openPlaylist by StringPref("openPlaylist")
-    var playlistsTab by BoolPref("playlistsTab")
+    /** The playlist or artist being looked at; empty for the list of them. */
+    var openGroup by StringPref("openPlaylist")
+    /** Which [app.pocketune.ui.Tab] is showing. */
+    var tab by IntPref("tab")
     var wifiOnly by BoolPref("wifiOnly", default = true)
     /** Songs the user deleted, so syncing a playlist doesn't bring them back. */
     var deletedSongs: Set<String>
