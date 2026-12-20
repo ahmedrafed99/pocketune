@@ -61,25 +61,34 @@ class PresenceOverlay(private val activity: Activity) {
         val staged = shows(R.id.stage)
         val full = !staged && listOf(R.id.player, R.id.effects, R.id.trim).any(::shows)
         buddy.visibility = if (Presence.active && !staged) View.VISIBLE else View.GONE
-        // The title is cut short earlier to leave room for him.
-        val room = if (Presence.active) buddy.layoutParams.width + activity.dp(8) else 0
-        if (heading.paddingEnd != room) heading.setPaddingRelative(heading.paddingStart, 0, room, 0)
-
         val size = buddy.layoutParams.width
         val screen = view<View>(R.id.root).width
         var left = (screen - size) / 2
         var top = activity.dp(if (full) 60 else 9)
         if (!full) {
-            val title = heading.left + heading.paddingStart +
-                minOf(heading.paint.measureText(heading.text.toString()).toInt(), heading.width - heading.paddingStart - room)
+            // As near the middle as the title and the top buttons allow.
+            val title = heading.left + heading.paddingStart + heading.paint.measureText(heading.text.toString()).toInt()
             val buttons = listOf(R.id.sync_button, R.id.search_button, R.id.add_button, R.id.menu_button)
                 .map { view<View>(it) }.filter { it.visibility == View.VISIBLE }.minOfOrNull { it.left } ?: screen
-            left = left.coerceAtMost(buttons - size).coerceAtLeast(title + activity.dp(4))
+            val first = title + activity.dp(4)
+            if (buttons - size >= first) left = left.coerceIn(first, buttons - size)
+            else {
+                // No room on a narrow screen: just under the buttons instead.
+                left = screen - size - activity.dp(14)
+                top = activity.dp(58)
+            }
         }
         move(buddy, Gravity.TOP or Gravity.LEFT, left, top, 0)
         if (staged) move(bubble, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 0, activity.dp(14))
         else move(bubble, Gravity.TOP or Gravity.CENTER_HORIZONTAL, 0, top + size, 0)
-        view<View>(R.id.bubble_tail).visibility = if (staged) View.INVISIBLE else View.VISIBLE
+        val tail = view<View>(R.id.bubble_tail)
+        tail.visibility = if (staged) View.INVISIBLE else View.VISIBLE
+        // Under him as far as the screen allows, with the tail pointing at him.
+        val centre = if (staged) screen / 2 else left + size / 2
+        val reach = ((screen - bubble.width) / 2 + activity.dp(12)).coerceAtLeast(0)
+        val shift = (centre - screen / 2).coerceIn(-reach, reach)
+        bubble.translationX = shift.toFloat()
+        tail.translationX = (centre - screen / 2 - shift).toFloat()
     }
 
     private fun move(target: View, gravity: Int, left: Int, top: Int, bottom: Int) {

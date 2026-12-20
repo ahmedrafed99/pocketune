@@ -59,6 +59,8 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
     songs = json.loads(call("list_songs"))
     assert len(songs) == song_files(), "list_songs doesn't match the files"
 
+    # The stage doesn't open over someone who has just been using the app.
+    time.sleep(8)
     playlist = json.loads(call("create_playlist", name="To delete"))["playlist_id"]
     call("add_to_playlist", playlist_id=playlist, song_ids=[songs[0]["song_id"]])
     wait_for("Claude acting it out", lambda: 'content-desc="Claude at work"' in screen(), 20)
