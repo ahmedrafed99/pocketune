@@ -66,6 +66,15 @@ class RemoteServerTest {
     }
 
     @Test
+    fun returnsPictures() {
+        val camera = Tool("shot", "Looks") { Picture("abc", "image/jpeg") }
+        val reply = Mcp(listOf(camera), "1.0").handle("""{"id":1,"method":"tools/call","params":{"name":"shot"}}""")
+        val item = JSONObject(reply.body).getJSONObject("result").getJSONArray("content").getJSONObject(0)
+        assertEquals("image", item.getString("type"))
+        assertEquals("abc", item.getString("data"))
+    }
+
+    @Test
     fun refusesAWrongToken() = assertEquals(401, post("{}", token = "guess").first)
 
     @Test

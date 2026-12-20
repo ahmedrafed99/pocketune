@@ -2,10 +2,12 @@
 
 Not run by itself; smoke_test.py calls check() with its own screen helpers.
 """
+import base64
 import json
 import re
 import time
 import urllib.request
+from pathlib import Path
 
 
 def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
@@ -33,6 +35,13 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
         with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=60) as reply:
             return json.load(reply)["result"]
 
+    def screenshot(name):
+        item = request("tools/call", name="screenshot", arguments={})["content"][0]
+        assert item["type"] == "image", item.get("text")
+        data = base64.b64decode(item["data"])
+        assert data.startswith(b"\xff\xd8"), "not a JPEG"
+        Path("screenshots", f"{name}.jpg").write_bytes(data)
+
     def call(tool, **arguments):
         result = request("tools/call", name=tool, arguments=arguments)
         text = result["content"][0]["text"]
@@ -51,6 +60,7 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
     wait_for("Claude acting it out", lambda: 'content-desc="Claude at work"' in screen(), 20)
     time.sleep(1)
     shot("16-stage")
+    screenshot("16-stage-from-claude")
     time.sleep(2)
     shot("17-stage-later")
     tap("Claude at work")
@@ -58,6 +68,7 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
     assert song_files() == len(songs), "deleted without asking"
     wait_for("confirmation on screen", lambda: "from your phone?" in screen(), 20)
     shot("15-confirm")
+    screenshot("15-confirm-from-claude")
     tap("(?:Delete|DELETE)")
     wait_for("song deleted", lambda: song_files() == len(songs) - 1, 20)
     assert call("confirmation_status", confirmation_id=asked) == "approved and done"

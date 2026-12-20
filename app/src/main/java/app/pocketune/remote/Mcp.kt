@@ -16,6 +16,9 @@ class Tool(
     val run: (JSONObject) -> Any,
 )
 
+/** A tool result that is looked at rather than read. */
+class Picture(val base64: String, val mimeType: String)
+
 /** An argument of a [Tool]: a string, or a list of strings. */
 class Param(val name: String, val description: String, val list: Boolean = false, val required: Boolean = true)
 
@@ -56,11 +59,16 @@ class Mcp(
         val outcome = runCatching {
             val missing = tool.params.filter { it.required && !arguments.has(it.name) }
             require(missing.isEmpty()) { "Missing: ${missing.joinToString { it.name }}" }
-            tool.run(arguments).toString()
+            tool.run(arguments)
         }
         // A tool that fails is a normal answer, so the model can read why and try something else.
-        val text = outcome.getOrElse { it.message ?: it.javaClass.simpleName }
-        val content = JSONArray().put(JSONObject().put("type", "text").put("text", text))
+        val value = outcome.getOrElse { it.message ?: it.javaClass.simpleName }
+        val item = if (value is Picture) {
+            JSONObject().put("type", "image").put("data", value.base64).put("mimeType", value.mimeType)
+        } else {
+            JSONObject().put("type", "text").put("text", value.toString())
+        }
+        val content = JSONArray().put(item)
         return result(id, JSONObject().put("content", content).put("isError", outcome.isFailure))
     }
 

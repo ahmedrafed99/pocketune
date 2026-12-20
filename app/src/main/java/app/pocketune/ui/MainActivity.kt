@@ -19,6 +19,7 @@ import app.pocketune.player.Player
 import app.pocketune.remote.Confirmations
 import app.pocketune.remote.Presence
 import app.pocketune.remote.RemoteAccess
+import app.pocketune.remote.Screen
 import app.pocketune.ui.stage.StageDirector
 import app.pocketune.util.mainThread
 
@@ -84,6 +85,7 @@ class MainActivity : Activity() {
         Presence.changed.add(showClaude)
         claude.refresh()
         stage.start()
+        Screen.shown(this)
         maintenance.checkForUpdateOnOpen()
     }
 
@@ -97,6 +99,7 @@ class MainActivity : Activity() {
         Confirmations.changed.remove(ask)
         Presence.changed.remove(showClaude)
         stage.stop()
+        Screen.hidden()
         mainThread.removeCallbacks(ticker)
         library.saveScroll()
         Player.savePosition()

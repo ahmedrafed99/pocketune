@@ -28,7 +28,7 @@ class RemoteService : Service() {
     }
 
     private fun start() {
-        val tools = downloadTools(applicationContext) + libraryTools(applicationContext) + sayTools()
+        val tools = downloadTools(applicationContext) + libraryTools(applicationContext) + sayTools() + screenTools()
         val mcp = Mcp(tools, BuildConfig.VERSION_NAME, INSTRUCTIONS) { tool ->
             mainThread.post { Presence.seen(tool.mood) }
         }
