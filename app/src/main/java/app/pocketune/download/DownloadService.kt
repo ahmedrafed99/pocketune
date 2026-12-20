@@ -59,6 +59,7 @@ class DownloadService : Service() {
             report(result)
         } catch (e: YoutubeDL.CanceledException) {
             DownloadQueue.remove(job.url)
+            Downloader.discard(job.url) // again: the process may still have been writing
         } catch (e: Exception) {
             Log.e("DownloadService", "download failed: ${job.url}", e)
             val errors = e.message.orEmpty().lines().filter { it.startsWith("ERROR:") }
@@ -112,6 +113,7 @@ class DownloadService : Service() {
         fun cancel(url: String) {
             DownloadQueue.remove(url)
             YoutubeDL.destroyProcessById(url)
+            Downloader.discard(url)
         }
     }
 }

@@ -3,6 +3,7 @@ package app.pocketune
 import android.app.Application
 import app.pocketune.download.DownloadQueue
 import app.pocketune.download.DownloadService
+import app.pocketune.download.Downloader
 import app.pocketune.effects.Presets
 import app.pocketune.library.Covers
 import app.pocketune.library.Library
@@ -22,6 +23,7 @@ class App : Application() {
         Playlists.init()
         Presets.init()
         DownloadQueue.init()
+        Downloader.discardAllBut(DownloadQueue.jobs.map { it.url })
         Player.init(this)
         // Waiting downloads carry on once there is a connection they may use.
         Network.init(this) {

@@ -12,7 +12,10 @@ data class Preset(
     val pitch: Int = 0,
     val reverb: Int = 0,
     val bass: Int = 0,
-)
+) {
+    /** True when the song would sound exactly as it is. */
+    val changesNothing get() = speed == 100 && pitch == 0 && reverb == 0 && bass == 0
+}
 
 /** The effect presets, shared by all songs. */
 object Presets {

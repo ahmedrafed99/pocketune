@@ -5,13 +5,13 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.IBinder
 import app.pocketune.R
+import app.pocketune.library.CoverImages
 import app.pocketune.library.Covers
 import app.pocketune.library.Library
 import app.pocketune.util.Notifications
@@ -66,7 +66,7 @@ class PlayerService : Service() {
                 .putString(MediaMetadata.METADATA_KEY_TITLE, track.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, track.artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, Player.durationMs.toLong())
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, BitmapFactory.decodeFile(Covers.fileOf(track).path))
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, CoverImages.load(Covers.fileOf(track), Covers.SIZE))
                 .build()
         )
         session.setPlaybackState(

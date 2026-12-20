@@ -33,7 +33,11 @@ android {
         }
     }
     buildTypes {
-        release { signingConfig = signingConfigs.findByName("release") ?: signingConfigs["debug"] }
+        release {
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs["debug"]
+            isMinifyEnabled = true // drops unused code, which makes the app smaller
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
 
     buildFeatures { buildConfig = true }

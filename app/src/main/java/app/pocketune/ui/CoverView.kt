@@ -3,16 +3,14 @@ package app.pocketune.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.AttributeSet
-import android.util.LruCache
 import android.widget.ImageView
 import app.pocketune.R
+import app.pocketune.library.CoverImages
 import app.pocketune.library.Covers
 import app.pocketune.library.Track
-import java.io.File
 
 /** A square, rounded cover: one picture, four for a playlist, or an icon when there is none. */
 class CoverView(context: Context, attributes: AttributeSet? = null) : ImageView(context, attributes) {
@@ -34,7 +32,7 @@ class CoverView(context: Context, attributes: AttributeSet? = null) : ImageView(
         if (key == shown) return
         shown = key
         val size = layoutParams?.width?.takeIf { it > 0 } ?: context.dp(320)
-        val images = used.mapNotNull { load(it, if (used.size > 1) size / 2 else size) }
+        val images = used.mapNotNull { CoverImages.load(it, if (used.size > 1) size / 2 else size) }
         tint = images.firstOrNull()?.let { Bitmap.createScaledBitmap(it, 1, 1, true).getPixel(0, 0) }
         if (images.isEmpty()) {
             scaleType = ScaleType.CENTER
@@ -63,23 +61,5 @@ class CoverView(context: Context, attributes: AttributeSet? = null) : ImageView(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         val side = minOf(measuredWidth, measuredHeight)
         setMeasuredDimension(side, side)
-    }
-
-    private companion object {
-        val cache = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
-            override fun sizeOf(key: String, value: Bitmap) = value.byteCount
-        }
-
-        /** Reads a picture no larger than needed, so long lists stay light. */
-        fun load(file: File, size: Int): Bitmap? {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(file.path, bounds)
-            var sample = 1
-            while (bounds.outWidth / (sample * 2) >= size) sample *= 2
-            val key = "${file.path}:${file.lastModified()}:$sample"
-            return cache.get(key)
-                ?: BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
-                    ?.also { cache.put(key, it) }
-        }
     }
 }

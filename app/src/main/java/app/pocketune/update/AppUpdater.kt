@@ -37,16 +37,21 @@ object AppUpdater {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("app.apk", 0, -1).use { out ->
-                open(release.apkUrl).inputStream.use { it.copyTo(out) }
-                session.fsync(out)
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("app.apk", 0, -1).use { out ->
+                    open(release.apkUrl).inputStream.use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val result = PendingIntent.getBroadcast(
+                    context, id, Intent(context, InstallReceiver::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+                )
+                session.commit(result.intentSender)
             }
-            val result = PendingIntent.getBroadcast(
-                context, id, Intent(context, InstallReceiver::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-            )
-            session.commit(result.intentSender)
+        } catch (e: Exception) {
+            runCatching { installer.abandonSession(id) }
+            throw e
         }
     }
 

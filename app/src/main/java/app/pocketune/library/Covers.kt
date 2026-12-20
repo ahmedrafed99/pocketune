@@ -12,7 +12,7 @@ import kotlin.concurrent.thread
 
 /** Cover pictures, one square JPEG per online item, so trimmed copies share their original's. */
 object Covers {
-    private const val SIZE = 600
+    const val SIZE = 600
     private lateinit var dir: File
     private val fetching = AtomicBoolean()
 

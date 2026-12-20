@@ -47,8 +47,14 @@ object DownloadQueue {
     @Synchronized
     fun remove(url: String) = set(jobs.filter { it.url != url })
 
+    /** Returns false, and tells nobody, when [change] leaves the job as it was. */
     @Synchronized
-    fun update(url: String, change: (Job) -> Job) = set(jobs.map { if (it.url == url) change(it) else it })
+    fun update(url: String, change: (Job) -> Job): Boolean {
+        val updated = jobs.map { if (it.url == url) change(it) else it }
+        if (updated == jobs) return false
+        set(updated)
+        return true
+    }
 
     /** The next link that may be downloaded on the current connection. */
     fun next() = jobs.firstOrNull { it.error == null && !it.waitingForWifi }
