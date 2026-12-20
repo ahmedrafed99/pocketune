@@ -33,6 +33,9 @@ jobs:
       - name: Restore signing key
         run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$KEYSTORE_FILE"
 
+      - name: Measure the sound effects
+        run: gradle testReleaseUnitTest
+
       - name: Build test APK (emulator)
         run: |
           gradle assembleRelease -Pabi=x86_64

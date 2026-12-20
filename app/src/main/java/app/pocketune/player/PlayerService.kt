@@ -3,12 +3,9 @@ package app.pocketune.player
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.graphics.drawable.Icon
-import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -22,10 +19,6 @@ class PlayerService : Service() {
     private lateinit var session: MediaSession
     private val refresh: () -> Unit = { publish() }
 
-    private val unplugged = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = Player.pause()
-    }
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -38,7 +31,6 @@ class PlayerService : Service() {
             override fun onSeekTo(pos: Long) = Player.seek(pos.toInt())
         })
         session.isActive = true
-        registerReceiver(unplugged, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         Player.changed.add(refresh)
     }
 
@@ -122,7 +114,6 @@ class PlayerService : Service() {
 
     override fun onDestroy() {
         Player.changed.remove(refresh)
-        unregisterReceiver(unplugged)
         Player.stop()
         session.release()
     }

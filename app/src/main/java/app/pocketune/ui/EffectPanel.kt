@@ -3,6 +3,7 @@ package app.pocketune.ui
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.view.ContextThemeWrapper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
@@ -123,6 +124,7 @@ class EffectPanel(private val activity: Activity, private val openTrim: () -> Un
         Presets.all.forEach { preset ->
             val button = Button(ContextThemeWrapper(activity, R.style.Action), null, 0, R.style.Action)
             button.text = preset.name
+            button.gravity = Gravity.CENTER
             if (preset.id == editing) {
                 button.backgroundTintList = ColorStateList.valueOf(activity.getColor(R.color.accent))
                 button.setTextColor(activity.getColor(R.color.background))

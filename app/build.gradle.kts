@@ -47,4 +47,6 @@ android {
 
 dependencies {
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    testImplementation("junit:junit:4.13.2")
 }

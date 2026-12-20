@@ -1,11 +1,18 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package app.pocketune.player
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
-import android.media.MediaPlayer
-import android.os.PowerManager
+import android.net.Uri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import app.pocketune.effects.Preset
 import app.pocketune.effects.Presets
 import app.pocketune.library.Library
@@ -13,16 +20,16 @@ import app.pocketune.library.Track
 import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
 import app.pocketune.util.mainThread
+import kotlin.math.pow
+import androidx.media3.common.Player as Media3
 
-/** The playback engine. Screens read it; commands reach it through [PlayerService]. */
+/** The playback engine. Screens read it; commands reach it through [PlayerService]. Main thread only. */
 object Player {
     val changed = Signal()
 
     private var currentFile = ""
     /** Always the library's latest details of the song. */
     val current: Track? get() = Library.find(currentFile)
-    var playing = false
-        private set
     var shuffle
         get() = Prefs.shuffle
         private set(value) { Prefs.shuffle = value }
@@ -31,8 +38,9 @@ object Player {
         private set(value) { Prefs.repeat = value.ordinal }
 
     private lateinit var app: Context
-    private var media: MediaPlayer? = null
-    private var resumeAfterFocus = false
+    private var media: ExoPlayer? = null
+    /** The song [media] currently holds. */
+    private var loaded = ""
     private val order = PlayOrder()
     private val sound = SoundEffects()
 
@@ -44,6 +52,12 @@ object Player {
 
     val speed: Float get() = (effect?.speed ?: 100) / 100f
 
+    val playing: Boolean
+        get() = media?.let {
+            it.playWhenReady && it.playbackSuppressionReason == Media3.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                it.playbackState != Media3.STATE_IDLE && it.playbackState != Media3.STATE_ENDED
+        } ?: false
+
     /** Stops the song at its trimmed end. */
     private val endWatch = object : Runnable {
         override fun run() {
@@ -53,38 +67,37 @@ object Player {
         }
     }
 
-    private val attributes = AudioAttributes.Builder()
-        .setUsage(AudioAttributes.USAGE_MEDIA)
-        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-        .build()
-
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(attributes)
-        .setOnAudioFocusChangeListener { change ->
-            when (change) {
-                AudioManager.AUDIOFOCUS_GAIN -> if (resumeAfterFocus) play()
-                AudioManager.AUDIOFOCUS_LOSS -> pause()
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    val wasPlaying = playing
-                    pause()
-                    resumeAfterFocus = wasPlaying
-                }
-            }
+    /** Follows the player, including pauses it makes itself (calls, unplugged headphones). */
+    private val events = object : Media3.Listener {
+        override fun onPlaybackStateChanged(state: Int) {
+            if (state == Media3.STATE_ENDED) finished()
         }
-        .build()
 
-    private val audio get() = app.getSystemService(AudioManager::class.java)
+        override fun onEvents(player: Media3, events: Media3.Events) {
+            if (!playing) savePosition()
+            watchEnd()
+            changed.emit()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            loaded = ""
+            pause()
+        }
+    }
 
     fun init(context: Context) {
         app = context.applicationContext
         currentFile = Prefs.track
     }
 
-    val positionMs: Int get() = media?.currentPosition ?: Prefs.positionMs
-    val durationMs: Int get() = media?.duration ?: current?.durationMs?.toInt() ?: 0
+    private val active get() = media?.takeIf { loaded.isNotEmpty() && loaded == currentFile }
+
+    val positionMs: Int get() = active?.currentPosition?.toInt() ?: Prefs.positionMs
+    val durationMs: Int
+        get() = active?.duration?.takeIf { it != C.TIME_UNSET }?.toInt() ?: current?.durationMs?.toInt() ?: 0
 
     fun open(track: Track) {
-        release()
+        loaded = ""
         select(track.file)
         Prefs.positionMs = 0
         play()
@@ -93,26 +106,20 @@ object Player {
     fun toggle() = if (playing) pause() else play()
 
     fun play() {
-        resumeAfterFocus = false
         if (current == null) select(Library.tracks.firstOrNull()?.file.orEmpty())
-        val player = media ?: load() ?: return changed.emit()
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
-        player.start()
-        playing = true
+        val player = load() ?: return changed.emit()
         applySound()
-        watchEnd()
+        player.play()
     }
 
     fun pause() {
-        resumeAfterFocus = false
-        if (playing) media?.pause()
-        playing = false
+        media?.pause()
         savePosition()
         changed.emit()
     }
 
     fun seek(ms: Int) {
-        media?.seekTo(ms.toLong(), MediaPlayer.SEEK_CLOSEST)
+        active?.seekTo(ms.toLong())
         Prefs.positionMs = ms
         changed.emit()
     }
@@ -129,7 +136,9 @@ object Player {
 
     /** Call after the song's effect or trim points change. */
     fun applySound() {
-        media?.let { sound.apply(it, effect, playing) }
+        sound.apply(effect)
+        val pitch = 2f.pow((effect?.pitch ?: 0) / 12f)
+        media?.playbackParameters = PlaybackParameters(speed, pitch)
         watchEnd()
         changed.emit()
     }
@@ -138,7 +147,8 @@ object Player {
     fun replaced(old: Track, new: Track) {
         if (currentFile != old.file) return
         val wasPlaying = playing
-        release()
+        media?.pause()
+        loaded = ""
         select(new.file)
         Prefs.positionMs = 0
         if (wasPlaying) play() else changed.emit()
@@ -166,13 +176,15 @@ object Player {
 
     fun stop() {
         savePosition()
-        release()
-        audio.abandonAudioFocusRequest(focus)
+        mainThread.removeCallbacks(endWatch)
+        media?.release()
+        media = null
+        loaded = ""
         changed.emit()
     }
 
     fun savePosition() {
-        media?.let { Prefs.positionMs = it.currentPosition }
+        active?.let { Prefs.positionMs = it.currentPosition.toInt() }
     }
 
     private fun skip(by: Int, wrap: Boolean) {
@@ -202,28 +214,35 @@ object Player {
         if (repeat == Repeat.ONE && track != null) open(track) else skip(1, wrap = repeat == Repeat.ALL)
     }
 
-    private fun load(): MediaPlayer? {
+    private fun load(): ExoPlayer? {
         val track = current ?: return null
-        val player = MediaPlayer()
-        return try {
-            player.setAudioAttributes(attributes)
-            player.setWakeMode(app, PowerManager.PARTIAL_WAKE_LOCK) // keeps playing with the screen off
-            player.setDataSource(Library.fileOf(track).path)
+        val player = media ?: create().also { media = it }
+        if (loaded != track.file) {
+            val start = maxOf(Prefs.positionMs.toLong(), track.startMs)
+            player.setMediaItem(MediaItem.fromUri(Uri.fromFile(Library.fileOf(track))), start)
             player.prepare()
-            player.seekTo(maxOf(Prefs.positionMs.toLong(), track.startMs), MediaPlayer.SEEK_CLOSEST)
-            player.setOnCompletionListener { finished() }
-            player.also { media = it }
-        } catch (e: Exception) {
-            player.release()
-            null
+            loaded = track.file
         }
+        return player
     }
 
-    private fun release() {
-        mainThread.removeCallbacks(endWatch)
-        sound.release()
-        media?.release()
-        media = null
-        playing = false
+    private fun create(): ExoPlayer {
+        val renderers = object : DefaultRenderersFactory(app) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(sound)).build()
+        }
+        val attributes = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+        return ExoPlayer.Builder(app, renderers)
+            .setAudioAttributes(attributes, /* handleAudioFocus = */ true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL) // keeps playing with the screen off
+            .build()
+            .also { it.addListener(events) }
     }
 }
