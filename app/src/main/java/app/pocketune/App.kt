@@ -7,6 +7,7 @@ import app.pocketune.download.Downloader
 import app.pocketune.effects.Presets
 import app.pocketune.library.Covers
 import app.pocketune.library.Library
+import app.pocketune.library.PlayCounts
 import app.pocketune.library.Playlists
 import app.pocketune.player.Player
 import app.pocketune.util.Network
@@ -21,6 +22,7 @@ class App : Application() {
         Library.init(this)
         Covers.init(this)
         Playlists.init()
+        PlayCounts.init()
         Presets.init()
         DownloadQueue.init()
         Downloader.discardAllBut(DownloadQueue.jobs.map { it.url })

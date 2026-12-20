@@ -17,6 +17,8 @@ object Prefs {
     var pendingLinks: Set<String>
         get() = store.getStringSet("pending", emptySet())!!.toSet()
         set(value) = store.edit().putStringSet("pending", value).apply()
+    /** JSON of how often each song and playlist was played. */
+    var playCounts by StringPref("playCounts")
     var syncedLinks by StringPref("playlists")
     var playlists by StringPref("userPlaylists")
     /** The playlist or artist being played; empty for the whole library. */

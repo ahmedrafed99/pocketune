@@ -13,6 +13,7 @@ import app.pocketune.library.Artist
 import app.pocketune.library.Artists
 import app.pocketune.library.Group
 import app.pocketune.library.Library
+import app.pocketune.library.PlayCounts
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.Track
@@ -45,7 +46,8 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
         items = when {
             open != null -> found
             Tab.current == Tab.SONGS -> DownloadQueue.jobs + found
-            Tab.current == Tab.PLAYLISTS -> listOf(NewPlaylist) + Playlists.all.filter { matches(it.name) }
+            Tab.current == Tab.PLAYLISTS -> listOf(NewPlaylist) +
+                Playlists.all.filter { matches(it.name) }.sortedByDescending { PlayCounts.of(it) }
             else -> Artists.all.filter { matches(it.name) }
         }
         notifyDataSetChanged()

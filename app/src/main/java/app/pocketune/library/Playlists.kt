@@ -12,8 +12,8 @@ data class Playlist(
     val files: List<String> = emptyList(),
     val link: String = "",
 ) : Group {
-    /** Its songs in order, leaving out any that are gone. */
-    override val tracks get() = files.mapNotNull { Library.find(it) }
+    /** Its songs, most played first (ties keep their saved order), leaving out any that are gone. */
+    override val tracks get() = files.mapNotNull { Library.find(it) }.sortedByDescending { PlayCounts.of(it) }
 }
 
 /** The user's own groups of songs. A song can be in several. */
@@ -44,7 +44,10 @@ object Playlists {
     fun rename(id: String, name: String) = change(id) { it.copy(name = name) }
 
     @Synchronized
-    fun delete(id: String) = save(all.filter { it.id != id })
+    fun delete(id: String) {
+        PlayCounts.playlistDeleted(id)
+        save(all.filter { it.id != id })
+    }
 
     /** Puts the song in the playlist, or takes it out if it is already there. */
     @Synchronized

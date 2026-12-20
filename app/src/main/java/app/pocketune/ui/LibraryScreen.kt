@@ -11,6 +11,7 @@ import app.pocketune.download.DownloadService
 import app.pocketune.download.Job
 import app.pocketune.library.Artists
 import app.pocketune.library.Group
+import app.pocketune.library.PlayCounts
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
@@ -108,7 +109,11 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         list.setSelection(0)
     }
 
+    /** Counts a play of the open playlist (artists aren't counted). */
+    private fun countOpenPlaylist() = (adapter.open as? Playlist)?.let { PlayCounts.played(it) }
+
     private fun playAll(shuffled: Boolean) {
+        countOpenPlaylist()
         PlayerService.send(activity, PlayerService.PLAY_ALL) {
             putExtra(PlayerService.QUEUE, adapter.open?.id.orEmpty())
             putExtra(PlayerService.SHUFFLE, shuffled)
@@ -119,6 +124,8 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
     private fun tap(item: Any) {
         when (item) {
             is Track -> {
+                PlayCounts.played(item)
+                countOpenPlaylist()
                 PlayerService.send(activity, PlayerService.OPEN) {
                     putExtra(PlayerService.FILE, item.file)
                     putExtra(PlayerService.QUEUE, adapter.open?.id.orEmpty())

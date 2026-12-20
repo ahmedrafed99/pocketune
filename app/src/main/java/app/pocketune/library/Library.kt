@@ -63,6 +63,7 @@ object Library {
     fun replace(old: Track, new: Track) {
         if (old.file != new.file) fileOf(old).delete()
         Playlists.moved(old.file, new.file)
+        PlayCounts.songMoved(old.file, new.file)
         save(tracks.map { if (it.file == old.file) new else it })
     }
 
@@ -73,6 +74,7 @@ object Library {
         val remaining = tracks.filter { it.file != track.file }
         Covers.forget(track, remaining)
         Playlists.moved(track.file, null)
+        PlayCounts.songMoved(track.file, null)
         save(remaining)
     }
 
