@@ -6,75 +6,20 @@ screen off. Needs adb (rooted emulator) and ffmpeg.
 
 Usage: python tools/smoke_test.py path/to/app.apk
 """
-import functools
-import http.server
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import threading
 import time
 from pathlib import Path
 
 import pc_control_check
-
-PACKAGE = "app.pocketune"
-MUSIC = f"/sdcard/Android/data/{PACKAGE}/files/music"
-SHOTS = Path("screenshots")
-
-
-def adb(*args):
-    return subprocess.run(["adb", *args], capture_output=True, check=True).stdout
-
-
-def shell(command):
-    return adb("shell", command).decode(errors="replace")
-
-
-def wait_for(what, check, seconds):
-    end = time.time() + seconds
-    while time.time() < end:
-        result = check()
-        if result:
-            return result
-        time.sleep(3)
-    shot("failure")
-    print(shell("logcat -d -t 400"))
-    sys.exit(f"FAILED: {what}")
-
-
-def shot(name):
-    SHOTS.mkdir(exist_ok=True)
-    (SHOTS / f"{name}.png").write_bytes(adb("exec-out", "screencap", "-p"))
-
-
-def screen():
-    shell("uiautomator dump /sdcard/ui.xml")
-    return shell("cat /sdcard/ui.xml")
-
-
-def tap(pattern, last=False):
-    """Taps the middle of the first (or last) view whose text or description matches."""
-    def find():
-        nodes = re.findall(r"<node [^>]*>", screen())
-        for node in reversed(nodes) if last else nodes:
-            if re.search(rf'(text|content-desc)="{pattern}"', node):
-                x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
-                return (x1 + x2) // 2, (y1 + y2) // 2
-    x, y = wait_for(f"find {pattern!r} on screen", find, 60)
-    shell(f"input tap {x} {y}")
+from device import MUSIC, PACKAGE, adb, install, open_app, screen, serve, shell, shot, tap, wait_for
 
 
 def is_playing():
     return re.search(r"state=PlaybackState \{state=(PLAYING\(3\)|3,)", shell("dumpsys media_session"))
-
-
-def serve(folder):
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return server.server_address[1]
 
 
 def main(apk):
@@ -85,15 +30,10 @@ def main(apk):
          "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", f"{folder}/testsong.mp4"],
         check=True,
     )
-    url = f"http://10.0.2.2:{serve(folder)}/testsong.mp4"
+    url = f"{serve(folder)}/testsong.mp4"
 
-    adb("root")
-    adb("wait-for-device")
-    adb("install", "-r", "-g", apk)
-    shell(f"dumpsys deviceidle whitelist +{PACKAGE}")
-    # A freshly booted emulator can take a while to get its network.
-    wait_for("emulator network", lambda: shell("ping -c 1 -W 2 10.0.2.2 >/dev/null 2>&1; echo $?").strip() == "0", 120)
-    shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
+    install(apk)
+    open_app()
     time.sleep(3)
     shot("1-empty")
 
@@ -115,7 +55,7 @@ def main(apk):
     shell("input keyevent KEYCODE_WAKEUP")
     shell("wm dismiss-keyguard")
 
-    shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
+    open_app()
     time.sleep(2)
     shell("input keyevent KEYCODE_MEDIA_PAUSE")  # a still screen can be inspected
     wait_for("headset pause button", lambda: not is_playing(), 10)
@@ -181,7 +121,7 @@ def main(apk):
     time.sleep(1)
     tap("Playlists")
     time.sleep(1)
-    pc_control_check.check(adb, shell, tap, shot, wait_for, screen, PACKAGE, lambda: len(shell(f"ls {MUSIC}").split()))
+    pc_control_check.check(lambda: len(shell(f"ls {MUSIC}").split()))
     print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")
 

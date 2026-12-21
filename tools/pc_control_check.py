@@ -1,54 +1,27 @@
 """The PC control part of smoke_test.py: talks to the app the way Claude Code does.
 
-Not run by itself; smoke_test.py calls check() with its own screen helpers.
+Not run by itself; smoke_test.py calls check().
 """
 import base64
 import json
-import re
 import time
-import urllib.request
-from pathlib import Path
+
+from device import SHOTS, screen, shell, shot, tap, wait_for
+from pc_client import PcControl
 
 
-def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
-    tap("Menu")
-    tap("PC control")
-    tap("Let Claude manage my music")
-
-    def saved():
-        prefs = shell(f"cat /data/data/{package}/shared_prefs/state.xml")
-        token = re.search(r'name="remoteToken">(\w+)<', prefs)
-        port = re.search(r'name="remotePort" value="(\d+)"', prefs)
-        return token and port and (token[1], port[1])
-
-    # The token is made when first needed, which is when the setup info is copied.
-    tap("Copy setup info")
-    token, port = wait_for("PC control server", saved, 30)
-    shot("13-pc-control")
-    shell("input keyevent KEYCODE_BACK")
-    local = adb("forward", "tcp:0", f"tcp:{port}").decode().strip()
-
-    def request(method, **params):
-        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
-        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-        url = f"http://127.0.0.1:{local}/mcp"
-        with urllib.request.urlopen(urllib.request.Request(url, body, headers), timeout=60) as reply:
-            return json.load(reply)["result"]
+def check(song_files):
+    pc = PcControl(on_shown=lambda: shot("13-pc-control"))
+    call = pc.call
 
     def screenshot(name):
-        item = request("tools/call", name="screenshot", arguments={})["content"][0]
+        item = pc.request("tools/call", name="screenshot", arguments={})["content"][0]
         assert item["type"] == "image", item.get("text")
         data = base64.b64decode(item["data"])
         assert data.startswith(b"\xff\xd8"), "not a JPEG"
-        Path("screenshots", f"{name}.jpg").write_bytes(data)
+        (SHOTS / f"{name}.jpg").write_bytes(data)
 
-    def call(tool, **arguments):
-        result = request("tools/call", name=tool, arguments=arguments)
-        text = result["content"][0]["text"]
-        assert not result["isError"], f"{tool}: {text}"
-        return text
-
-    assert request("initialize")["serverInfo"]["name"] == "pocketune"
+    assert pc.request("initialize")["serverInfo"]["name"] == "pocketune"
     call("say", message="Tidying your songs")
     shot("14-claude-here")
     # The bubble fades after a few seconds; the note stays behind a tap on the creature.
