@@ -9,7 +9,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
-import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
@@ -139,23 +138,10 @@ object Player {
     /** Call after the song's effect or trim points change. */
     fun applySound() {
         sound.apply(effect)
-        media?.let { allowOffload(it, effect?.changesNothing != false) }
         val pitch = 2f.pow((effect?.pitch ?: 0) / 12f)
         media?.playbackParameters = PlaybackParameters(speed, pitch)
         watchEnd()
         changed.emit()
-    }
-
-    /**
-     * Offload hands decoding to the phone's audio chip, which saves battery with the screen off.
-     * It skips [sound], so it is only allowed while there is no effect to hear.
-     */
-    private fun allowOffload(player: ExoPlayer, allowed: Boolean) {
-        val mode = if (allowed) AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
-        else AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setAudioOffloadPreferences(AudioOffloadPreferences.Builder().setAudioOffloadMode(mode).build())
-            .build()
     }
 
     /** Swaps in a song's new file after it was trimmed. */
