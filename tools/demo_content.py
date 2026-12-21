@@ -43,13 +43,14 @@ LIBRARY = [
     Song("north-window", "North Window", "Mira Vale", 173, ("#3B3B3B", "#E9E4D8", "#B7846B")),
 ]
 VOICE_MEMOS = [song for song in LIBRARY if not song.artist]
-LATE_NIGHT = ["Night Bus Home", "Sodium Lights", "Low Tide", "Paper Lanterns", "Satellite Hearts"]
+LATE_NIGHT = ["Night Bus Home", "Low Tide", "Paper Lanterns", "Satellite Hearts"]
 
-#: The two Claude downloads. yt-dlp numbers the slug and title of a page's audio.
+#: What Claude downloads. yt-dlp numbers the slug and title of a page's audio.
 DOWNLOADS = [
     Song("night-bus-home-1", "Night Bus Home", "Juno Harbor", 203, ("#0B1D2A", "#F6C453", "#3E7CB1"), "html5"),
-    Song("sodium-lights-1", "Sodium Lights", "Juno Harbor", 219, ("#2A0E1F", "#FF9F45", "#B33F62"), "html5"),
 ]
+#: Downloaded before recording, so the downloader has set itself up.
+WARM_UP = Song("warm-up-1", "Warm up", "", 5, site="html5")
 
 
 def cover(song, path):
@@ -84,10 +85,10 @@ def library_index():
     ])
 
 
-def song_pages(folder, base_url):
-    """A web page with audio for each download, and returns their links."""
+def song_pages(folder, base_url, songs):
+    """Makes a web page with audio for each song and returns their links."""
     links = []
-    for song in DOWNLOADS:
+    for song in songs:
         page = song.slug.removesuffix("-1")
         audio(Path(folder, f"{page}.m4a"), song.seconds)
         Path(folder, f"{page}.html").write_text(

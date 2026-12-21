@@ -34,6 +34,17 @@ To run the end-to-end test you also need `ffmpeg`, Python 3 and a running emulat
 python tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
 ```
 
+## Demo video
+
+Pushing to the `demo-video` branch records the app on an emulator (`.github/workflows/demo.yml`), with made-up
+songs from `tools/demo_content.py`. Turn the recording into the finished video on your computer (needs
+`ffmpeg` and Pillow):
+
+```bash
+gh run download <run-id> -n demo-raw -D build/demo/raw
+python tools/demo_edit.py build/demo/raw build/demo/pocketune-demo.mp4
+```
+
 ## Where things are
 
 Sources are in `app/src/main/java/app/pocketune/`.

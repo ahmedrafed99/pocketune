@@ -15,24 +15,33 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from demo_content import (DOWNLOADS, LATE_NIGHT, LIBRARY, VOICE_MEMOS, audio, cover, library_index,
-                          song_pages)
+from demo_content import (DOWNLOADS, LATE_NIGHT, LIBRARY, VOICE_MEMOS, WARM_UP, audio, cover,
+                          library_index, song_pages)
 from device import (MUSIC, PACKAGE, adb, install, locate, open_app, serve, shell, tap, tap_at,
                     wait_for)
 from pc_client import PcControl
 
 PRIVATE = f"/data/data/{PACKAGE}/files"
 #: The stage cheers and closes this long after its last change.
-CURTAIN = 13
+CURTAIN = 20
+
+
+def warm_up(link):
+    """Downloads one song and throws it away: the first download is slow to start."""
+    open_app()
+    time.sleep(3)
+    shell(f"am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT {link} "
+          f"-n {PACKAGE}/.ui.MainActivity")
+    wait_for("warm-up download", lambda: ".m4a" in shell(f"ls {MUSIC} 2>/dev/null"), 400)
+    time.sleep(5)
+    shell(f"am force-stop {PACKAGE}")
+    shell(f"rm {MUSIC}/*")
 
 
 def seed(folder):
     """Puts the library on the phone, with the covers of the songs still to be downloaded."""
     install_files = Path(folder, "seed")
     install_files.mkdir()
-    open_app()
-    time.sleep(5)
-    shell(f"am force-stop {PACKAGE}")
     shell(f"mkdir -p {MUSIC} {PRIVATE}/covers")
     for song in LIBRARY:
         audio(install_files / song.file, song.seconds)
@@ -83,8 +92,10 @@ class Recorder:
 def main(apk, out):
     folder = tempfile.mkdtemp()
     install(apk)
+    base = serve(folder, bytes_per_second=250_000)
+    warm_up(*song_pages(folder, base, [WARM_UP]))
     seed(folder)
-    links = song_pages(folder, serve(folder, bytes_per_second=350_000))
+    links = song_pages(folder, base, DOWNLOADS)
     open_app()
     time.sleep(4)
     pc = PcControl()
@@ -104,15 +115,15 @@ def main(apk, out):
 
     time.sleep(8)  # the stage stays shut over someone who has just touched the app
 
-    with recorder.scene("1-download", "Get me the two new Juno Harbor tracks"):
+    with recorder.scene("1-download", "Get me the new Juno Harbor track"):
         time.sleep(1)
-        call("say", message="Downloading both for you")
+        call("say", message="Downloading it for you")
         time.sleep(2.5)
         call("download", urls=links)
-        wait_for("both downloads", lambda: all(
+        wait_for("the download", lambda: all(
             song.file in songs().values() for song in DOWNLOADS), 180, every=1)
         time.sleep(2)
-        call("say", message="Cleaning up their names")
+        call("say", message="Cleaning up its name")
         for song in DOWNLOADS:
             call("rename_song", song_id=song.file, title=song.title, artist=song.artist)
             time.sleep(1.5)

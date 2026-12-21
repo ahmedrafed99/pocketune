@@ -45,6 +45,11 @@ jobs:
         if: always()
         with:
           name: demo-raw
-          path: |
-            demo-raw
-            screenshots
+          path: demo-raw
+
+      # What the screen showed when the recording failed.
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: screenshots
+          path: screenshots
