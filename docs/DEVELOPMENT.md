@@ -36,12 +36,15 @@ python tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
 
 ## Demo video
 
-Pushing to the `demo-video` branch records the app on an emulator (`.github/workflows/demo.yml`), with made-up
-songs from `tools/demo_content.py`. Turn the recording into the finished video on your computer (needs
-`ffmpeg` and Pillow):
+A short video of the app with made-up songs (`tools/demo_content.py`), recorded on an emulator on a Windows PC
+(GitHub's has no graphics card, so it stutters). Needs `ffmpeg` and Pillow. Pushing to the `demo-video` branch
+builds the APK for it (`.github/workflows/demo.yml`).
 
 ```bash
-gh run download <run-id> -n demo-raw -D build/demo/raw
+python tools/emulator.py setup                # once; several GB
+python tools/emulator.py start                # leave running
+gh run download <run-id> -n demo-apk -D build/demo/apk
+python tools/demo_video.py build/demo/apk/app-release.apk build/demo/raw
 python tools/demo_edit.py build/demo/raw build/demo/pocketune-demo.mp4
 ```
 

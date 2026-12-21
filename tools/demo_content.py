@@ -43,7 +43,7 @@ LIBRARY = [
     Song("north-window", "North Window", "Mira Vale", 173, ("#3B3B3B", "#E9E4D8", "#B7846B")),
 ]
 VOICE_MEMOS = [song for song in LIBRARY if not song.artist]
-LATE_NIGHT = ["Night Bus Home", "Low Tide", "Paper Lanterns", "Satellite Hearts"]
+LATE_NIGHT = ["Night Bus Home", "Low Tide", "Paper Lanterns"]
 
 #: What Claude downloads. yt-dlp numbers the slug and title of a page's audio.
 DOWNLOADS = [

@@ -4,12 +4,18 @@ Not run by itself. Needs adb.
 """
 import functools
 import http.server
+import os
 import re
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+
+from emulator import platform_tools
+
+# So adb is found where emulator.py installed it, if it isn't on the PATH already.
+os.environ["PATH"] += os.pathsep + str(platform_tools())
 
 PACKAGE = "app.pocketune"
 MUSIC = f"/sdcard/Android/data/{PACKAGE}/files/music"

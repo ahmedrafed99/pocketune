@@ -1,14 +1,13 @@
 """Records the demo video's scenes on a running Android emulator.
 
 The app is filled with made-up songs, then driven through PC control the way Claude Code does it,
-while the screen is recorded: one clip per scene, listed in scenes.json. demo_edit.py turns them
-into the finished video. CI runs this (.github/workflows/demo.yml). Needs adb (rooted emulator),
-ffmpeg and Pillow.
+while the emulator records its screen: one clip per scene, listed in scenes.json with the stretches
+worth keeping. demo_edit.py turns them into the finished video. Needs a running emulator
+(emulator.py), ffmpeg, Pillow, and the x86_64 APK (.github/workflows/demo.yml builds it).
 
 Usage: python tools/demo_video.py path/to/app.apk output-folder
 """
 import json
-import subprocess
 import sys
 import tempfile
 import time
@@ -60,33 +59,57 @@ def seed(folder):
 def tidy_status_bar():
     shell("settings put global sysui_demo_allowed 1")
     for command in ("enter", "clock -e hhmm 2241", "notifications -e visible false",
-                    "battery -e level 86 -e plugged false", "network -e wifi show -e level 4"):
+                    "battery -e level 86 -e plugged false", "network -e wifi show -e level 4 -e fully true"):
         shell(f"am broadcast -a com.android.systemui.demo -e command {command}")
     shell("settings put system show_touches 1")
+    shell("settings put global heads_up_notifications_enabled 0")
 
 
 class Recorder:
     def __init__(self, folder):
-        self.folder = Path(folder)
+        self.folder = Path(folder).resolve()
         self.folder.mkdir(parents=True, exist_ok=True)
         self.scenes = []
 
     @contextmanager
     def scene(self, name, prompt=None, title=None):
-        """Records the screen while the block runs. Yields a function that notes a moment's time."""
-        remote = f"/sdcard/{name}.mp4"
-        process = subprocess.Popen(["adb", "shell", "screenrecord", "--bit-rate", "16000000", remote])
-        start = time.time()
-        marks = {}
-        time.sleep(1.5)
-        yield lambda mark: marks.__setitem__(mark, time.time() - start)
+        """Records the screen while the block runs. Yields the [Take] to say what to keep."""
+        clip = self.folder / f"{name}.webm"
+        adb("emu", "screenrecord", "start", "--fps", "60", "--bit-rate", "16000000", clip.as_posix())
+        take = Take()
         time.sleep(1)
-        shell("pkill -2 screenrecord")
-        process.wait(timeout=30)
-        time.sleep(2)  # the file is finished after the process ends
-        adb("pull", remote, str(self.folder / f"{name}.mp4"))
-        self.scenes.append({"clip": f"{name}.mp4", "prompt": prompt, "title": title, "marks": marks})
+        yield take
+        time.sleep(0.5)
+        adb("emu", "screenrecord", "stop")
+        size = -1
+        while not clip.exists() or size != clip.stat().st_size:  # still being written
+            size = clip.stat().st_size if clip.exists() else -1
+            time.sleep(2)
+        self.scenes.append({"clip": clip.name, "prompt": prompt, "title": title,
+                            "keep": take.keep, "marks": take.marks})
         (self.folder / "scenes.json").write_text(json.dumps(self.scenes, indent=2))
+
+
+class Take:
+    """Times within a recording: the stretches to keep, and single moments."""
+
+    def __init__(self):
+        self.start = time.time()
+        self.keep = []
+        self.marks = {}
+
+    def now(self):
+        return time.time() - self.start
+
+    def mark(self, name):
+        self.marks[name] = self.now()
+
+    @contextmanager
+    def keeping(self, lead=0.0):
+        """Keeps what happens in the block, and [lead] seconds before it."""
+        first = self.now() - lead
+        yield
+        self.keep.append([first, self.now()])
 
 
 def main(apk, out):
@@ -108,58 +131,45 @@ def main(apk, out):
 
     def playlist(name, titles):
         made = json.loads(call("create_playlist", name=name))["playlist_id"]
-        time.sleep(2)
         ids = songs()
         call("add_to_playlist", playlist_id=made, song_ids=[ids[title] for title in titles])
         return made
 
     time.sleep(8)  # the stage stays shut over someone who has just touched the app
 
-    with recorder.scene("1-download", "Get me the new Juno Harbor track"):
-        time.sleep(1)
-        call("say", message="Downloading it for you")
-        time.sleep(2.5)
-        call("download", urls=links)
+    with recorder.scene("1-download", "Get me the new Juno Harbor track") as take:
+        with take.keeping(lead=0.3):
+            call("download", urls=links)
+            time.sleep(2)
         wait_for("the download", lambda: all(
-            song.file in songs().values() for song in DOWNLOADS), 180, every=1)
-        time.sleep(2)
-        call("say", message="Cleaning up its name")
-        for song in DOWNLOADS:
-            call("rename_song", song_id=song.file, title=song.title, artist=song.artist)
-            time.sleep(1.5)
-        time.sleep(CURTAIN)
+            song.file in songs().values() for song in DOWNLOADS), 180, every=0.3)
+        with take.keeping(lead=0.8):
+            time.sleep(0.5)
+            for song in DOWNLOADS:
+                call("rename_song", song_id=song.file, title=song.title, artist=song.artist)
+            time.sleep(2.5)
 
-    time.sleep(3)
-    with recorder.scene("2-playlist", "Make me a late night playlist"):
-        call("say", message="Picking the calm ones")
-        time.sleep(2.5)
-        playlist("Late night", LATE_NIGHT)
-        time.sleep(CURTAIN)
-        tap("Playlists")
-        time.sleep(1)
-        tap("Late night")
-        time.sleep(3)
+    time.sleep(CURTAIN)
+    with recorder.scene("2-playlist", "Make a late night playlist") as take:
+        with take.keeping():
+            playlist("Late night", LATE_NIGHT)
+            time.sleep(5.5)
 
-    shell("input keyevent KEYCODE_BACK")
-    tap("Songs")
-    time.sleep(8)
-
-    with recorder.scene("3-delete", "Clear out those old voice memos"):
-        call("say", message="I'll ask before deleting anything")
-        time.sleep(2.5)
-        memos = playlist("To delete", [song.title for song in VOICE_MEMOS])
-        time.sleep(CURTAIN)
-        call("delete_playlist", playlist_id=memos)
+    time.sleep(CURTAIN)
+    memos = playlist("To delete", [song.title for song in VOICE_MEMOS])
+    time.sleep(CURTAIN)
+    with recorder.scene("3-delete", "Delete those voice memos") as take:
+        with take.keeping():
+            call("delete_playlist", playlist_id=memos)
+            time.sleep(1)
         button = locate("(?:Delete|DELETE)")
-        time.sleep(3)
-        tap_at(button)
-        time.sleep(1.5)
-        call("say", message="Gone. The rest is untouched.")
-        time.sleep(CURTAIN)
+        with take.keeping(lead=1):
+            tap_at(button)
+            time.sleep(0.8)
 
+    time.sleep(CURTAIN)
     # The screen can't be read while a song plays, so find the buttons beforehand, paused.
-    row = locate("Night Bus Home")
-    tap_at(row)
+    tap("Night Bus Home")
     time.sleep(2)
     shell("input keyevent KEYCODE_MEDIA_PAUSE")
     time.sleep(2)
@@ -167,15 +177,16 @@ def main(apk, out):
     tap_at(bar)
     effect = locate("Slowed \\+ reverb[^\"]*")
     shell("input keyevent KEYCODE_BACK")
-    time.sleep(2)
-    with recorder.scene("4-effect", title="Then make it yours") as mark:
-        tap_at(row)
-        time.sleep(2)
-        tap_at(bar)
-        time.sleep(2.5)
-        tap_at(effect)
-        mark("slowed")
-        time.sleep(6)
+    shell("input keyevent KEYCODE_MEDIA_PLAY")
+    time.sleep(3)
+    with recorder.scene("4-effect", title="Slowed + reverb, one tap") as take:
+        with take.keeping():
+            time.sleep(0.5)
+            tap_at(bar)
+            time.sleep(1.5)
+            tap_at(effect)
+            take.mark("slowed")
+            time.sleep(2.5)
 
 
 if __name__ == "__main__":

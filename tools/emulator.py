@@ -30,7 +30,9 @@ def _unzip(url, folder):
     folder.mkdir(parents=True, exist_ok=True)
     archive = folder / "download.zip"
     print(f"Downloading {url}", flush=True)
-    with urllib.request.urlopen(url) as reply, archive.open("wb") as file:
+    # The JDK's server refuses Python's default client name.
+    request = urllib.request.Request(url, headers={"User-Agent": "emulator-setup"})
+    with urllib.request.urlopen(request) as reply, archive.open("wb") as file:
         shutil.copyfileobj(reply, file)
     with zipfile.ZipFile(archive) as packed:
         packed.extractall(folder)

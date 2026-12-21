@@ -1,10 +1,9 @@
 """Turns the clips recorded by demo_video.py into the finished vertical video.
 
-Adds the typed requests above the phone, shortens stretches where nothing moves, puts a title
-card at both ends and lays the soundtrack under it. Needs ffmpeg and Pillow.
+Keeps the stretches each scene asks for, adds the typed requests above the phone, ends on a title
+card and lays the soundtrack under it. Needs ffmpeg and Pillow.
 
-Usage: gh run download <run-id> -n demo-raw -D build/demo/raw
-       python tools/demo_edit.py build/demo/raw build/demo/pocketune-demo.mp4
+Usage: python tools/demo_edit.py build/demo/raw build/demo/pocketune-demo.mp4
 """
 import json
 import math
@@ -12,19 +11,15 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from demo_music import soundtrack
 
 ROOT = Path(__file__).resolve().parent.parent
-WIDTH, HEIGHT, FPS = 1080, 1920, 30
+WIDTH, HEIGHT, FPS = 1080, 1920, 60
 PHONE_TOP, PHONE_HEIGHT = 390, 1470
 CORNER, BEZEL = 56, 14
-#: The recording is played this much faster.
-SPEED = 1.7
-#: Frames that look the same are kept this long at most.
-STILL_SECONDS = 1.4
-TYPE_PER_SECOND = 24
+TYPE_PER_SECOND = 45
 
 
 def colour(name):
@@ -60,24 +55,19 @@ def frames(path):
     width, height = map(int, probe.stdout.strip().split(",")[:2])
     size = (round(width * PHONE_HEIGHT / height / 2) * 2, PHONE_HEIGHT)
     reader = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"setpts=PTS/{SPEED},fps={FPS},scale={size[0]}:{size[1]}",
+        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={FPS},scale={size[0]}:{size[1]}",
          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     while len(data := reader.stdout.read(size[0] * size[1] * 3)) == size[0] * size[1] * 3:
         yield Image.frombytes("RGB", size, data)
     reader.wait()
 
 
-def moving(clip):
-    """(time in the sped-up clip, frame), leaving out most of the stretches where nothing happens."""
-    last, still = None, 0
+def kept(clip, stretches):
+    """(time in the clip, frame) for the frames within the stretches to keep."""
     for number, frame in enumerate(frames(clip)):
-        small = frame.convert("L").resize((108, 240))
-        changed = last is None or ImageStat.Stat(ImageChops.difference(small, last)).mean[0] > 0.25
-        still = 0 if changed else still + 1
-        if changed:
-            last = small
-        if still < STILL_SECONDS * FPS:
-            yield number / FPS, frame
+        time = number / FPS
+        if any(first <= time < last for first, last in stretches):
+            yield time, frame
 
 
 def backdrop(size):
@@ -146,23 +136,16 @@ def pictures(folder, marks):
     """Every frame of the video in order. Notes in [marks] when each recorded mark is shown."""
     count = 0
 
-    def card(seconds, line):
-        nonlocal count
-        for number in range(int(seconds * FPS)):
-            count += 1
-            yield title_card(number / FPS, line)
-
-    yield from card(2.5, "Your music, offline.\nClaude does the chores.")
     for scene in json.loads((folder / "scenes.json").read_text()):
         behind = None
         waiting = dict(scene["marks"])
-        for shown, (time, frame) in enumerate(moving(folder / scene["clip"])):
+        for shown, (time, frame) in enumerate(kept(folder / scene["clip"], scene["keep"])):
             if behind is None:
                 behind = backdrop(frame.size)
                 round_corners = Image.new("L", frame.size)
                 ImageDraw.Draw(round_corners).rounded_rectangle((0, 0, *frame.size), CORNER, fill=255)
             for name, at in list(waiting.items()):
-                if time >= at / SPEED:
+                if time >= at:
                     marks[name] = count / FPS
                     del waiting[name]
             image = behind.copy()
@@ -170,7 +153,9 @@ def pictures(folder, marks):
             caption(image, scene, shown / FPS)
             count += 1
             yield image
-    yield from card(3.5, "Add songs, make playlists\nand tidy up, just by asking.")
+    for number in range(2 * FPS):
+        count += 1
+        yield title_card(number / FPS, "Your music, offline.\nClaude does the chores.")
 
 
 def main(folder, out):
