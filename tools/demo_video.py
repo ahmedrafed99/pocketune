@@ -157,14 +157,23 @@ def main(apk, out):
         call("say", message="Gone. The rest is untouched.")
         time.sleep(CURTAIN)
 
+    # The screen can't be read while a song plays, so find the buttons beforehand, paused.
+    row = locate("Night Bus Home")
+    tap_at(row)
+    time.sleep(2)
     shell("input keyevent KEYCODE_MEDIA_PAUSE")
     time.sleep(2)
+    bar = locate("Night Bus Home", last=True)
+    tap_at(bar)
+    effect = locate("Slowed \\+ reverb[^\"]*")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(2)
     with recorder.scene("4-effect", title="Then make it yours") as mark:
-        tap("Night Bus Home")
+        tap_at(row)
         time.sleep(2)
-        tap("Night Bus Home", last=True)  # the bottom bar
+        tap_at(bar)
         time.sleep(2.5)
-        tap("Slowed \\+ reverb[^\"]*")
+        tap_at(effect)
         mark("slowed")
         time.sleep(6)
 
