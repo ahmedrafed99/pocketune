@@ -4,4 +4,5 @@ secrets/
 *.p12
 .gradle/
 build/
+__pycache__/
 local.properties
