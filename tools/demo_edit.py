@@ -20,8 +20,10 @@ ROOT = Path(__file__).resolve().parent.parent
 WIDTH, HEIGHT, FPS = 1080, 1920, 30
 PHONE_TOP, PHONE_HEIGHT = 390, 1470
 CORNER, BEZEL = 56, 14
+#: The recording is played this much faster.
+SPEED = 1.7
 #: Frames that look the same are kept this long at most.
-STILL_SECONDS = 1.6
+STILL_SECONDS = 1.4
 TYPE_PER_SECOND = 24
 
 
@@ -58,7 +60,7 @@ def frames(path):
     width, height = map(int, probe.stdout.strip().split(",")[:2])
     size = (round(width * PHONE_HEIGHT / height / 2) * 2, PHONE_HEIGHT)
     reader = subprocess.Popen(
-        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={FPS},scale={size[0]}:{size[1]}",
+        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"setpts=PTS/{SPEED},fps={FPS},scale={size[0]}:{size[1]}",
          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE)
     while len(data := reader.stdout.read(size[0] * size[1] * 3)) == size[0] * size[1] * 3:
         yield Image.frombytes("RGB", size, data)
@@ -66,7 +68,7 @@ def frames(path):
 
 
 def moving(clip):
-    """(time in the clip, frame), leaving out most of the stretches where nothing happens."""
+    """(time in the sped-up clip, frame), leaving out most of the stretches where nothing happens."""
     last, still = None, 0
     for number, frame in enumerate(frames(clip)):
         small = frame.convert("L").resize((108, 240))
@@ -160,7 +162,7 @@ def pictures(folder, marks):
                 round_corners = Image.new("L", frame.size)
                 ImageDraw.Draw(round_corners).rounded_rectangle((0, 0, *frame.size), CORNER, fill=255)
             for name, at in list(waiting.items()):
-                if time >= at:
+                if time >= at / SPEED:
                     marks[name] = count / FPS
                     del waiting[name]
             image = behind.copy()
