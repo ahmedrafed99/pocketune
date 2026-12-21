@@ -164,8 +164,7 @@ def main(apk, out):
             time.sleep(1)
         button = locate("(?:Delete|DELETE)")
         with take.keeping(lead=1):
-            tap_at(button)
-            time.sleep(0.8)
+            tap_at(button)  # ends here: the stage then flashes an empty "Playlist" folder
 
     time.sleep(CURTAIN)
     # The screen can't be read while a song plays, so find the buttons beforehand, paused.

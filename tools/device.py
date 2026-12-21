@@ -73,6 +73,8 @@ def tap(pattern, last=False):
 
 def install(apk):
     """Installs the app with its permissions and waits for the emulator to be usable."""
+    adb("wait-for-device")
+    wait_for("emulator to start", lambda: shell("getprop sys.boot_completed").strip() == "1", 300)
     adb("root")
     adb("wait-for-device")
     adb("install", "-r", "-g", apk)

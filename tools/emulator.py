@@ -50,7 +50,9 @@ def _java_home():
 def _tool(name, *args, answers=None):
     env = dict(os.environ, JAVA_HOME=str(_java_home()), ANDROID_HOME=str(SDK))
     path = SDK / "cmdline-tools" / "latest" / "bin" / f"{name}.bat"
-    subprocess.run([str(path), *args], input=answers, text=True, env=env, check=True)
+    # Quoted, or the batch file splits package names at their semicolons.
+    command = " ".join(f'"{part}"' for part in (path, *args))
+    subprocess.run(command, shell=True, input=answers, text=True, env=env, check=True)
 
 
 def setup():
