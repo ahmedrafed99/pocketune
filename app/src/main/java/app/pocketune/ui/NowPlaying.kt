@@ -9,8 +9,6 @@ import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import app.pocketune.R
-import app.pocketune.effects.Presets
-import app.pocketune.library.Library
 import app.pocketune.library.Playlists
 import app.pocketune.player.Player
 import app.pocketune.player.PlayerService
@@ -47,12 +45,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         command(R.id.previous, PlayerService.PREVIOUS)
         listOf(R.id.mini_toggle, R.id.toggle).forEach { command(it, PlayerService.TOGGLE) }
         listOf(R.id.mini_next, R.id.next).forEach { command(it, PlayerService.NEXT) }
-        view<View>(R.id.effect).setOnClickListener {
-            Player.current?.let { track ->
-                Library.update(track.copy(effectOn = !track.effectOn))
-                Player.applySound()
-            }
-        }
+        view<View>(R.id.effect).setOnClickListener { Player.toggleEffect() }
         view<View>(R.id.effect_options).setOnClickListener { effects.open() }
         view<View>(R.id.shuffle).setOnClickListener { Player.toggleShuffle() }
         view<View>(R.id.repeat).setOnClickListener { Player.cycleRepeat() }
@@ -94,7 +87,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         view<ImageButton>(R.id.mini_toggle).setImageResource(icon)
         view<ImageButton>(R.id.toggle).setImageResource(icon)
         view<TextView>(R.id.effect).apply {
-            text = "${Presets.get(track.preset).name} · ${if (track.effectOn) "On" else "Off"}"
+            text = Player.effectLabel
             setBackgroundResource(if (track.effectOn) R.drawable.pill_solid else R.drawable.pill)
             val color = activity.getColor(if (track.effectOn) R.color.on_accent else R.color.text)
             setTextColor(color)

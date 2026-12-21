@@ -135,6 +135,17 @@ object Player {
         applySound()
     }
 
+    /** The current song's effect and whether it is on, e.g. "Slowed · Off". */
+    val effectLabel: String
+        get() = current?.let { "${Presets.get(it.preset).name} · ${if (it.effectOn) "On" else "Off"}" }.orEmpty()
+
+    /** Turns the current song's effect on or off. */
+    fun toggleEffect() {
+        val track = current ?: return
+        Library.update(track.copy(effectOn = !track.effectOn))
+        applySound()
+    }
+
     /** Call after the song's effect or trim points change. */
     fun applySound() {
         sound.apply(effect)

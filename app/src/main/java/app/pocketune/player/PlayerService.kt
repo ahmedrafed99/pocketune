@@ -9,6 +9,7 @@ import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.IBinder
 import app.pocketune.R
 import app.pocketune.library.CoverImages
@@ -32,6 +33,9 @@ class PlayerService : Service() {
             override fun onSkipToNext() = Player.next()
             override fun onSkipToPrevious() = Player.previous()
             override fun onSeekTo(pos: Long) = Player.seek(pos.toInt())
+            override fun onCustomAction(action: String, extras: Bundle?) {
+                if (action == EFFECT) Player.toggleEffect()
+            }
         })
         session.isActive = true
         Player.changed.add(refresh)
@@ -49,6 +53,7 @@ class PlayerService : Service() {
             NEXT -> Player.next()
             PREVIOUS -> Player.previous()
             SEEK -> Player.seek(intent.getIntExtra(POSITION, 0))
+            EFFECT -> Player.toggleEffect()
         }
         publish()
         return START_NOT_STICKY
@@ -76,6 +81,8 @@ class PlayerService : Service() {
                         PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or
                         PlaybackState.ACTION_SEEK_TO
                 )
+                // Android 13 and up takes the media controls' extra buttons from here, not the notification.
+                .addCustomAction(PlaybackState.CustomAction.Builder(EFFECT, Player.effectLabel, effectIcon()).build())
                 .setState(
                     if (Player.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                     Player.positionMs.toLong(),
@@ -91,6 +98,9 @@ class PlayerService : Service() {
             Notifications.show(this, Notifications.PLAYER_ID, notification())
         }
     }
+
+    private fun effectIcon() =
+        if (Player.current?.effectOn == true) R.drawable.ic_wave else R.drawable.ic_wave_off
 
     private fun notification(): Notification {
         fun button(icon: Int, label: String, action: String) = Notification.Action.Builder(
@@ -112,6 +122,7 @@ class PlayerService : Service() {
                 else button(R.drawable.ic_play, "Play", TOGGLE)
             )
             .addAction(button(R.drawable.ic_next, "Next", NEXT))
+            .addAction(button(effectIcon(), Player.effectLabel, EFFECT))
             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0, 1, 2))
             .build()
     }
@@ -132,6 +143,7 @@ class PlayerService : Service() {
         const val NEXT = "next"
         const val PREVIOUS = "previous"
         const val SEEK = "seek"
+        const val EFFECT = "effect"
         const val FILE = "file"
         const val POSITION = "position"
         const val PLAY_ALL = "playAll"
