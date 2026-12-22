@@ -2,6 +2,8 @@
 
 A small Android music player that saves audio from YouTube and other links and plays it offline.
 
+[![Watch the 20-second demo](docs/demo.jpg)](docs/demo.mp4)
+
 ## Install
 Open the [latest release](https://github.com/ahmedrafed99/pocketune/releases/latest) on your phone,
 download `pocketune.apk` and open it.
