@@ -35,12 +35,13 @@ object RemoteAccess {
     }
 
     /** Null without a local network or a running server. */
-    val url: String? get() = Network.localAddress()?.takeIf { port != 0 }?.let { "http://$it:$port/mcp" }
+    val url: String? get() = "http://$MDNS_NAME:$port/mcp".takeIf { port != 0 && Network.localAddress() != null }
 
     /** The text to paste into Claude Code on the PC. */
     fun setupText(): String? = url?.let {
         "Connect to my Pocketune app:\n" +
-            "claude mcp add --transport http --scope user pocketune $it --header \"Authorization: Bearer $token\""
+            "claude mcp add --transport http --scope user pocketune $it --header \"Authorization: Bearer $token\"\n" +
+            "If $MDNS_NAME can't be found on this network, use ${Network.localAddress()} in its place."
     }
 
     fun set(context: Context, on: Boolean) {

@@ -2,17 +2,28 @@ package app.pocketune.remote
 
 import android.app.Service
 import android.content.Intent
+import android.net.wifi.WifiManager
 import android.os.IBinder
 import android.util.Log
 import app.pocketune.BuildConfig
+import app.pocketune.util.Network
 import app.pocketune.util.Notifications
 import app.pocketune.util.Prefs
 import app.pocketune.util.mainThread
+import java.net.Inet4Address
+import java.net.InetAddress
 
 /** Keeps the PC control server reachable while it is switched on. */
 class RemoteService : Service() {
     private var server: HttpServer? = null
     private val update: () -> Unit = { Notifications.show(this, Notifications.REMOTE_ID, notification()) }
+    private var name: MdnsResponder? = null
+    private var stopWatching: (() -> Unit)? = null
+    // Without it Wi-Fi may drop the PC's questions about our name.
+    private val multicast by lazy {
+        applicationContext.getSystemService(WifiManager::class.java).createMulticastLock("pocketune")
+            .apply { setReferenceCounted(false) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -38,7 +49,24 @@ class RemoteService : Service() {
             Prefs.remotePort = it.port
             RemoteAccess.port = it.port
         }
-        Notifications.show(this, Notifications.REMOTE_ID, notification())
+        multicast.acquire()
+        answerToName()
+        stopWatching = Network.watchLocal {
+            answerToName()
+            RemoteAccess.changed.emit()
+            update()
+        }
+        update()
+    }
+
+    /** (Re)starts the responder for the address the phone has now. */
+    private fun answerToName() {
+        name?.close()
+        name = Network.localAddress()?.let { address ->
+            runCatching { MdnsResponder(InetAddress.getByName(address) as Inet4Address) }
+                .onFailure { Log.e("RemoteService", "couldn't answer to $MDNS_NAME", it) }
+                .getOrNull()
+        }
     }
 
     private fun notification() = Notifications.builder(this, Notifications.REMOTE)
@@ -52,6 +80,11 @@ class RemoteService : Service() {
     override fun onDestroy() {
         Presence.changed.remove(update)
         Presence.clear()
+        stopWatching?.invoke()
+        stopWatching = null
+        name?.close()
+        name = null
+        if (multicast.isHeld) multicast.release()
         server?.close()
         server = null
         RemoteAccess.port = 0

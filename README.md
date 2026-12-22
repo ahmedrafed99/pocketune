@@ -15,7 +15,8 @@ download `pocketune.apk` and open it.
 - **Artists:** the **Artists** tab groups your songs by artist; open one to play or shuffle it.
 - **Effect:** tap the pill on the player to turn it on or off. Its **⋯** edits presets, renames the song and trims it.
 - **PC control:** turn it on in the menu, tap **Copy setup info** and paste it into Claude Code on a PC on the
-  same Wi-Fi. Claude can then search and download songs and manage playlists. It never deletes songs on its own:
+  same Wi-Fi. This is needed once: the PC finds the phone by the name `pocketune.local`, so it keeps working when
+  the network changes. Claude can then search and download songs and manage playlists. It never deletes songs on its own:
   songs in a playlist named **To delete** are removed with it, after you confirm on the phone.
   While Claude is at work the screen glows, and a little creature acts out what changes. Claude can also take
   screenshots of Pocketune (never of other apps) while it is open.
