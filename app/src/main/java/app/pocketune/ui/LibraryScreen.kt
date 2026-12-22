@@ -28,7 +28,6 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     init {
         list.adapter = adapter
-        list.itemsCanFocus = true
         list.emptyView = view(R.id.empty)
 
         search.setText(Prefs.search)

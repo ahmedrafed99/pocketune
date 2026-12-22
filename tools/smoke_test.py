@@ -172,40 +172,36 @@ def main(apk):
     shell("input keyevent KEYCODE_BACK")
     hold("testsong")
     time.sleep(1)
-    assert 'text="Find a playlist"' in screen() and 'text="Rename"' in screen(), "the song's panel didn't open"
+    assert 'text="Rename"' in screen(), "the song's panel didn't open"
     shot("10b-song-panel")
     tap("Road mix")
     time.sleep(1)
     shot("10c-song-ticked")
     tap("Road mix")
 
-    # More playlists than the panel shows at once, each named by what is typed in its search box.
+    # More playlists than the panel shows before its More button.
+    def scroll_panel():
+        shell("input swipe 160 450 160 150 400")
+        time.sleep(1)
+
     for name in ("Gym", "Sleep", "Study", "Calm", "Piano"):
-        tap("Find a playlist")
+        scroll_panel()
+        tap("\\+ New playlist")
+        tap("Name, such as Night drive")
         shell(f"input text {name}")
-        time.sleep(1)
-        shot("10d-typed")
-        assert f'text="{name}"' in screen(), "typing in the panel lost the text"
-        tap("\\+ New")
         tap("(?:Save|SAVE)")
-        time.sleep(1)
-    shot("10d-many-playlists")
-    tap("Find a playlist")
-    shell("input text Road")
-    time.sleep(2)
-    shot("10e-searching")
-    assert 'text="Road mix"' in screen() and 'text="Gym"' not in screen(), "searching didn't narrow the list"
-    for _ in "Road":
-        shell("input keyevent KEYCODE_DEL")
-    shell("input keyevent KEYCODE_BACK")  # puts the keyboard away
+        time.sleep(2)
+    scroll_panel()
+    shot("10d-more-button")
+    assert 'text="Road mix"' not in screen(), "the panel shows more than a few playlists"
+    tap("More playlists.*")
     time.sleep(1)
-    x, y = locate("Study")
-    shell(f"input swipe {x} {y} {x} {y - 150} 400")
-    time.sleep(1)
-    shot("10f-scrolled")
+    scroll_panel()
+    shot("10e-all-playlists")
+    assert 'text="Road mix"' in screen(), "More didn't show the rest"
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
-    assert 'text="Find a playlist"' not in screen(), "back didn't close the panel"
+    assert 'text="Rename"' not in screen(), "back didn't close the panel"
     tap("Playlists")
     time.sleep(1)
     assert 'text="Road mix"' in screen(), "the synced playlist is not listed"

@@ -137,7 +137,7 @@ class MainActivity : Activity() {
     private fun fitSystemBars() {
         findViewById<View>(R.id.root).setOnApplyWindowInsetsListener { view, insets ->
             if (Build.VERSION.SDK_INT >= 30) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             } else {
                 view.setPadding(

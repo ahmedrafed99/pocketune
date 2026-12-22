@@ -4,14 +4,13 @@ import android.app.Activity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.ScrollView
 import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.library.Library
 import app.pocketune.library.Playlists
 import app.pocketune.library.deleteSong
 
+/** How many playlists show before More. */
 private const val SHOWN = 4
 private const val LINE_DP = 44
 
@@ -21,23 +20,23 @@ private const val LINE_DP = 44
  */
 class SongPanel(private val activity: Activity, val file: String) {
     val view: View = LayoutInflater.from(activity).inflate(R.layout.song_panel, null)
-    private val find = view.findViewById<EditText>(R.id.panel_find)
-    private val scroll = view.findViewById<ScrollView>(R.id.panel_scroll)
     private val lines = view.findViewById<ViewGroup>(R.id.panel_lines)
+    private val more = view.findViewById<TextView>(R.id.panel_more)
+    private var showingAll = false
     private val song get() = Library.find(file)
 
     /** The song's own playlists first, fixed when opened so lines don't jump when ticked. */
     private val order = Playlists.all.sortedByDescending { file in it.files }.map { it.id }.toMutableList()
 
     init {
-        find.addTextChangedListener(afterTyping { refresh() })
-        // A list only keeps the typing cursor through a redraw for a view that says it is busy.
-        find.setOnFocusChangeListener { _, focused -> view.setHasTransientState(focused) }
+        click(R.id.panel_more) {
+            showingAll = !showingAll
+            refresh()
+        }
         click(R.id.panel_new) {
-            askName(activity, "New playlist", find.text.toString().trim()) { name ->
+            askName(activity, "New playlist") { name ->
                 val id = Playlists.create(name).id
                 order.add(0, id)
-                find.setText("")
                 Playlists.toggle(id, file)
             }
         }
@@ -52,13 +51,6 @@ class SongPanel(private val activity: Activity, val file: String) {
             val track = song ?: return@click
             confirm(activity, track.title, "Delete this song from your phone?", "Delete") { deleteSong(track) }
         }
-        // Dragging the playlists scrolls them, not the list around the panel.
-        scroll.setOnTouchListener { touched, _ ->
-            if (touched.canScrollVertically(1) || touched.canScrollVertically(-1)) {
-                touched.parent.requestDisallowInterceptTouchEvent(true)
-            }
-            false
-        }
         refresh()
     }
 
@@ -66,13 +58,11 @@ class SongPanel(private val activity: Activity, val file: String) {
         val all = Playlists.all
         // Playlists made elsewhere while open go on top.
         order.addAll(0, all.map { it.id }.filter { it !in order })
-        val height = activity.dp(LINE_DP) * all.size.coerceAtMost(SHOWN)
-        if (scroll.layoutParams.height != height) {
-            scroll.layoutParams = scroll.layoutParams.also { it.height = height }
-        }
-        val query = find.text.toString().trim()
+        more.visibility = if (all.size > SHOWN) View.VISIBLE else View.GONE
+        more.text = if (showingAll) "Show less" else "More playlists (${all.size - SHOWN})"
         lines.removeAllViews()
-        order.mapNotNull { Playlists.find(it) }.filter { it.name.contains(query, ignoreCase = true) }.forEach { list ->
+        val found = order.mapNotNull { Playlists.find(it) }
+        (if (showingAll) found else found.take(SHOWN)).forEach { list ->
             val inside = file in list.files
             val line = LayoutInflater.from(activity).inflate(R.layout.check_line, lines, false)
             line.findViewById<TextView>(R.id.line_tick).apply {
