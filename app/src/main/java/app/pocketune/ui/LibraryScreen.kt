@@ -25,6 +25,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
     private val list = view<ListView>(R.id.list)
     private val search = view<EditText>(R.id.search)
     private val adapter = SongAdapter(activity)
+    private var menu: SongMenu? = null
 
     init {
         list.adapter = adapter
@@ -44,7 +45,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         click(R.id.play_all) { playAll(shuffled = false) }
         click(R.id.shuffle_all) { playAll(shuffled = true) }
         list.setOnItemClickListener { _, _, position, _ -> tap(adapter.getItem(position)) }
-        list.setOnItemLongClickListener { _, _, position, _ -> hold(adapter.getItem(position)) }
+        list.setOnItemLongClickListener { _, row, position, _ -> hold(adapter.getItem(position), row) }
 
         refresh()
         list.setSelectionFromTop(Prefs.scrollIndex, Prefs.scrollOffset)
@@ -88,15 +89,18 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         Prefs.scrollOffset = list.getChildAt(0)?.let { it.top - list.paddingTop } ?: 0
     }
 
-    /** Closes a song's panel, search or an open playlist, artist or tag. Returns false if there was nothing to close. */
+    /** Closes search or an open playlist, artist or tag. Returns false if there was nothing to close. */
     fun back(): Boolean {
         when {
-            adapter.opened != null -> closePanel()
             search.visibility == View.VISIBLE -> toggleSearch()
             adapter.open != null -> openGroup("")
             else -> return false
         }
         return true
+    }
+
+    fun closeMenu() {
+        menu?.dismiss()
     }
 
     /** New downloads show up on the Songs tab. */
@@ -109,7 +113,6 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     private fun openGroup(id: String) {
         Prefs.openGroup = id
-        adapter.openPanel(null)
         refresh()
         list.setSelection(0)
     }
@@ -126,14 +129,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         onPlay()
     }
 
-    private fun closePanel() {
-        activity.hideKeyboard(list)
-        adapter.openPanel(null)
-    }
-
     private fun tap(item: Any) {
-        // While a panel is open, a tap elsewhere only closes it.
-        if (adapter.opened != null) return closePanel()
         when (item) {
             is Track -> {
                 PlayCounts.played(item)
@@ -153,12 +149,11 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         }
     }
 
-    private fun hold(item: Any): Boolean {
+    private fun hold(item: Any, row: View): Boolean {
         when (item) {
-            is Track -> if (item.file == adapter.opened) closePanel() else {
-                adapter.openPanel(item.file)
-                // Brings the panel into view without pushing its song off the top.
-                list.post { list.smoothScrollToPosition(adapter.panelPosition, adapter.panelPosition - 1) }
+            is Track -> {
+                adapter.held = item.file
+                menu = SongMenu(activity, item.file, row) { adapter.held = null }.also { it.show() }
             }
             is Playlist -> showPlaylistSheet(activity, item)
             else -> return false

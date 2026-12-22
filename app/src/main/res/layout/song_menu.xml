@@ -1,0 +1,28 @@
+<!-- The tooltip over a held song, filled by SongMenu. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@drawable/menu"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:padding="6dp">
+
+        <ImageButton android:id="@+id/menu_edit" style="@style/MenuButton" android:contentDescription="Edit song" android:src="@drawable/ic_edit" />
+        <ImageButton android:id="@+id/menu_playlists" style="@style/MenuButton" android:contentDescription="Song playlists" android:src="@drawable/ic_playlist" />
+        <ImageButton android:id="@+id/menu_delete" style="@style/MenuButton" android:contentDescription="Delete song" android:src="@drawable/ic_delete" android:tint="@color/danger" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/menu_scroll"
+        android:layout_width="240dp"
+        android:layout_height="0dp"
+        android:paddingHorizontal="6dp"
+        android:visibility="gone">
+
+        <LinearLayout android:id="@+id/menu_lines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </ScrollView>
+</LinearLayout>

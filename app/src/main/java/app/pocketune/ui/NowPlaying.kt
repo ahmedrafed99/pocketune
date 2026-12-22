@@ -40,7 +40,9 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
     init {
         mini.setOnClickListener { open(true) }
         view<View>(R.id.close).setOnClickListener { open(false) }
-        view<View>(R.id.song_options).setOnClickListener { Player.current?.let { showSongSheet(activity, it.file) } }
+        view<View>(R.id.song_options).setOnClickListener { button ->
+            Player.current?.let { SongMenu(activity, it.file, button).show() }
+        }
         command(R.id.previous, PlayerService.PREVIOUS)
         listOf(R.id.mini_toggle, R.id.toggle).forEach { command(it, PlayerService.TOGGLE) }
         listOf(R.id.mini_next, R.id.next).forEach { command(it, PlayerService.NEXT) }

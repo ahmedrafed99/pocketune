@@ -172,36 +172,37 @@ def main(apk):
     shell("input keyevent KEYCODE_BACK")
     hold("testsong")
     time.sleep(1)
-    assert 'text="Rename"' in screen(), "the song's panel didn't open"
-    shot("10b-song-panel")
+    shot("10b-song-tooltip")
+    assert 'content-desc="Delete song"' in screen(), "the song's tooltip didn't open"
+    tap("Edit song")
+    time.sleep(1)
+    assert 'text="Genre"' in screen(), "the pencil didn't open the song's name and tags"
+    shot("10c-edit-song")
+    shell("input keyevent KEYCODE_BACK")
+    hold("testsong")
+    tap("Song playlists")
     tap("Road mix")
     time.sleep(1)
-    shot("10c-song-ticked")
+    shot("10d-song-ticked")
     tap("Road mix")
 
-    # More playlists than the panel shows before its More button.
-    def scroll_panel():
-        shell("input swipe 160 450 160 150 400")
-        time.sleep(1)
-
+    # More playlists than the tooltip shows at once, so it scrolls.
     for name in ("Gym", "Sleep", "Study", "Calm", "Piano"):
-        scroll_panel()
-        tap("\\+ New playlist")
+        tap("New playlist")
         tap("Name, such as Night drive")
         shell(f"input text {name}")
         tap("(?:Save|SAVE)")
         time.sleep(2)
-    scroll_panel()
-    shot("10d-more-button")
-    assert 'text="Road mix"' not in screen(), "the panel shows more than a few playlists"
-    tap("More playlists.*")
+    shot("10e-many-playlists")
+    assert 'text="Road mix"' not in screen(), "the tooltip grew instead of scrolling"
+    x, y = locate("Sleep")
+    shell(f"input swipe {x} {y} {x} {y - 200} 400")
     time.sleep(1)
-    scroll_panel()
-    shot("10e-all-playlists")
-    assert 'text="Road mix"' in screen(), "More didn't show the rest"
+    shot("10f-scrolled")
+    assert 'text="Road mix"' in screen(), "the tooltip's playlists didn't scroll"
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
-    assert 'text="Rename"' not in screen(), "back didn't close the panel"
+    assert 'content-desc="Delete song"' not in screen(), "back didn't close the tooltip"
     tap("Playlists")
     time.sleep(1)
     assert 'text="Road mix"' in screen(), "the synced playlist is not listed"

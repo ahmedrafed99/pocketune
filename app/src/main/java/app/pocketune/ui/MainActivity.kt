@@ -102,6 +102,7 @@ class MainActivity : Activity() {
         Screen.hidden()
         mainThread.removeCallbacks(ticker)
         library.saveScroll()
+        library.closeMenu()
         Player.savePosition()
         super.onStop()
     }
