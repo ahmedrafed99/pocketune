@@ -12,7 +12,6 @@ import app.pocketune.R
 import app.pocketune.library.Playlists
 import app.pocketune.player.Player
 import app.pocketune.player.PlayerService
-import app.pocketune.player.Repeat
 import app.pocketune.util.Prefs
 
 /** The bottom bar and the full player screen. */
@@ -48,7 +47,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         view<View>(R.id.effect).setOnClickListener { Player.toggleEffect() }
         view<View>(R.id.effect_options).setOnClickListener { effects.open() }
         view<View>(R.id.shuffle).setOnClickListener { Player.toggleShuffle() }
-        view<View>(R.id.repeat).setOnClickListener { Player.cycleRepeat() }
+        view<View>(R.id.repeat).setOnClickListener { Player.toggleRepeat() }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
@@ -94,9 +93,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
             compoundDrawablesRelative[0]?.mutate()?.setTint(color)
         }
         tint(R.id.shuffle, Player.shuffle)
-        tint(R.id.repeat, Player.repeat != Repeat.OFF)
-        view<ImageButton>(R.id.repeat)
-            .setImageResource(if (Player.repeat == Repeat.ONE) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
+        tint(R.id.repeat, Player.repeat)
         tick()
     }
 

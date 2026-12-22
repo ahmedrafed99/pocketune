@@ -36,7 +36,8 @@ object Prefs {
     var remoteToken by StringPref("remoteToken")
     var remotePort by IntPref("remotePort")
     var positionMs by IntPref("position")
-    var repeat by IntPref("repeat")
+    /** Loop the current song. (A new key: the old "repeat" held an Int.) */
+    var repeatSong by BoolPref("repeatSong")
     var skippedVersion by IntPref("skippedVersion")
     var scrollIndex by IntPref("scrollIndex")
     var scrollOffset by IntPref("scrollOffset")

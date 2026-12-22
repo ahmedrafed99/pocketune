@@ -17,6 +17,7 @@ import app.pocketune.effects.Preset
 import app.pocketune.effects.Presets
 import app.pocketune.library.Library
 import app.pocketune.library.findGroup
+import app.pocketune.library.Playlists
 import app.pocketune.library.Track
 import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
@@ -34,9 +35,10 @@ object Player {
     var shuffle
         get() = Prefs.shuffle
         private set(value) { Prefs.shuffle = value }
+    /** Whether the current song loops. */
     var repeat
-        get() = Repeat.entries[Prefs.repeat]
-        private set(value) { Prefs.repeat = value.ordinal }
+        get() = Prefs.repeatSong
+        private set(value) { Prefs.repeatSong = value }
 
     private lateinit var app: Context
     private var media: ExoPlayer? = null
@@ -187,8 +189,8 @@ object Player {
     /** What next and previous move through. A song outside its playlist falls back to the library. */
     private fun queueFiles() = filesOf(Prefs.queue).takeIf { currentFile in it } ?: filesOf("")
 
-    fun cycleRepeat() {
-        repeat = Repeat.entries[(repeat.ordinal + 1) % Repeat.entries.size]
+    fun toggleRepeat() {
+        repeat = !repeat
         changed.emit()
     }
 
@@ -214,13 +216,21 @@ object Player {
         active?.let { Prefs.positionMs = it.currentPosition.toInt() }
     }
 
-    private fun skip(by: Int, wrap: Boolean) {
+    private fun skip(by: Int, wrap: Boolean, atEnd: () -> Unit = ::stopAtStart) {
         val file = order.step(queueFiles(), current?.file, by, shuffle, wrap)
         val track = file?.let { Library.find(it) }
-        if (track != null) open(track) else {
-            pause()
-            seek(startMs)
-        }
+        if (track != null) open(track) else atEnd()
+    }
+
+    private fun stopAtStart() {
+        pause()
+        seek(startMs)
+    }
+
+    /** The queue ran out: carries on with the next playlist, or stops if there is none. */
+    private fun nextPlaylist() {
+        val next = Playlists.after(Prefs.queue)
+        if (next != null) playAll(next.id, shuffle) else stopAtStart()
     }
 
     private val startMs get() = current?.startMs?.toInt() ?: 0
@@ -238,7 +248,7 @@ object Player {
     private fun finished() {
         Prefs.positionMs = 0
         val track = current
-        if (repeat == Repeat.ONE && track != null) open(track) else skip(1, wrap = repeat == Repeat.ALL)
+        if (repeat && track != null) open(track) else skip(1, wrap = false, atEnd = ::nextPlaylist)
     }
 
     private fun load(): ExoPlayer? {
