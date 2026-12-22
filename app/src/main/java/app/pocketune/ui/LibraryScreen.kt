@@ -127,6 +127,15 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         onPlay()
     }
 
+    /** A panel needs the room the keyboard takes, so what surrounds the list makes way. */
+    fun keyboard(shown: Boolean) {
+        val typing = shown && adapter.opened != null && list.hasFocus()
+        view<View>(R.id.list_header).visibility = shownIf(!typing)
+        view<View>(R.id.dock).visibility = shownIf(!typing)
+        // In the same layout pass, so the box being typed in never leaves the screen.
+        if (typing) list.setSelection(adapter.panelPosition)
+    }
+
     private fun closePanel() {
         activity.hideKeyboard(list)
         adapter.openPanel(null)
