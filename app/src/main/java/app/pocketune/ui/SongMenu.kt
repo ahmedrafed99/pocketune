@@ -126,7 +126,6 @@ class SongMenu(
             text = name
             setTextColor(context.getColor(if (inside) R.color.accent else R.color.text))
         }
-        line.setBackgroundResource(if (inside) R.drawable.line_on else 0)
         line.setOnClickListener { action() }
         lines.addView(line, ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(LINE_DP))
     }
