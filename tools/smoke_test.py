@@ -184,6 +184,7 @@ def main(apk):
         tap("Find a playlist")
         shell(f"input text {name}")
         time.sleep(1)
+        shot("10d-typed")
         assert f'text="{name}"' in screen(), "typing in the panel lost the text"
         tap("\\+ New")
         tap("(?:Save|SAVE)")
