@@ -84,7 +84,8 @@ class SongAdapter(private val activity: Activity) : BaseAdapter() {
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
         val item = items[position]
         if (item is SongPanel) return item.view.also { item.refresh() }
-        val row = convertView ?: activity.inflateRow(parent)
+        // A busy panel can be offered back for a position that now holds a plain line.
+        val row = convertView?.takeIf { it.findViewById<View>(R.id.row_title) != null } ?: activity.inflateRow(parent)
         when (item) {
             is Track -> row.bindRow(
                 item.title, item.artist, time(item.durationMs),

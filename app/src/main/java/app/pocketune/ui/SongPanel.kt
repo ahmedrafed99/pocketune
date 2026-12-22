@@ -31,6 +31,8 @@ class SongPanel(private val activity: Activity, val file: String) {
 
     init {
         find.addTextChangedListener(afterTyping { refresh() })
+        // A list only keeps the typing cursor through a redraw for a view that says it is busy.
+        find.setOnFocusChangeListener { _, focused -> view.setHasTransientState(focused) }
         click(R.id.panel_new) {
             askName(activity, "New playlist", find.text.toString().trim()) { name ->
                 val id = Playlists.create(name).id
