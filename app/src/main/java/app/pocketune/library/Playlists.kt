@@ -36,6 +36,13 @@ object Playlists {
 
     fun find(id: String) = all.firstOrNull { it.id == id }
 
+    /** The playlist after [id] (wrapping round) that has songs, or null if [id] is not a playlist or none other has. */
+    fun after(id: String): Playlist? {
+        val at = all.indexOfFirst { it.id == id }
+        if (at < 0) return null
+        return (1 until all.size).map { all[(at + it) % all.size] }.firstOrNull { it.tracks.isNotEmpty() }
+    }
+
     @Synchronized
     fun create(name: String): Playlist =
         Playlist(System.currentTimeMillis().toString(), name).also { save(all + it) }

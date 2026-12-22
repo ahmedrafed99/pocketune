@@ -90,7 +90,7 @@
         <ImageButton android:id="@+id/previous" style="@style/Button" android:contentDescription="Previous" android:src="@drawable/ic_previous" />
         <ImageButton android:id="@+id/toggle" style="@style/PlayButton" android:layout_width="68dp" android:layout_height="68dp" android:layout_marginHorizontal="14dp" android:contentDescription="Play or pause" />
         <ImageButton android:id="@+id/next" style="@style/Button" android:contentDescription="Next" android:src="@drawable/ic_next" />
-        <ImageButton android:id="@+id/repeat" style="@style/Button" android:layout_marginStart="8dp" android:contentDescription="Repeat" android:src="@drawable/ic_repeat" />
+        <ImageButton android:id="@+id/repeat" style="@style/Button" android:layout_marginStart="8dp" android:contentDescription="Repeat" android:src="@drawable/ic_repeat_one" />
     </LinearLayout>
 
     <LinearLayout

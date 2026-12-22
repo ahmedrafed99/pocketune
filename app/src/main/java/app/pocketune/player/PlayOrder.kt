@@ -1,7 +1,5 @@
 package app.pocketune.player
 
-enum class Repeat { OFF, ALL, ONE }
-
 /** Which song comes before or after another. Shuffle keeps one stable random order. */
 class PlayOrder {
     private var shuffled: List<String> = emptyList()
