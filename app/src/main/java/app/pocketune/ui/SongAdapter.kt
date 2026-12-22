@@ -46,7 +46,7 @@ class SongAdapter(private val activity: Activity) : BaseAdapter() {
     }
 
     /** Where the panel is in the list. */
-    val panelPosition get() = items.indexOf(panel)
+    val panelPosition get() = items.indexOfFirst { it === panel }
 
     /** The playlist, artist or tag being looked at, or null. */
     val open: Group? get() = if (Tab.current == Tab.SONGS) null else findGroup(Prefs.openGroup)
