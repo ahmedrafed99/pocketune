@@ -58,6 +58,8 @@ def check(adb, shell, tap, shot, wait_for, screen, package, song_files):
     shell("input keyevent KEYCODE_BACK")
     songs = json.loads(call("list_songs"))
     assert len(songs) == song_files(), "list_songs doesn't match the files"
+    call("tag_songs", song_ids=[songs[0]["song_id"]], genre="Test tone")
+    assert json.loads(call("list_songs"))[0]["genre"] == "Test tone", "the tag was not saved"
 
     # The stage doesn't open over someone who has just been using the app.
     time.sleep(8)

@@ -53,6 +53,7 @@
             <TextView android:id="@+id/tab_songs" style="@style/Tab" android:text="Songs" />
             <TextView android:id="@+id/tab_playlists" style="@style/Tab" android:text="Playlists" />
             <TextView android:id="@+id/tab_artists" style="@style/Tab" android:text="Artists" />
+            <TextView android:id="@+id/tab_tags" style="@style/Tab" android:text="Tags" />
         </LinearLayout>
 
         <TextView

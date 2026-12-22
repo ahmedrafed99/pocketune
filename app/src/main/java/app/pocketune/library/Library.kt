@@ -17,6 +17,8 @@ data class Track(
     val startMs: Long = 0,
     /** 0 means "to the end". */
     val endMs: Long = 0,
+    /** Only the tags that have a value. */
+    val tags: Map<Tag, String> = emptyMap(),
 )
 
 /** The downloaded songs, newest first, with their details kept in one JSON index. */
@@ -39,7 +41,7 @@ object Library {
                 Track(
                     it.getString("file"), it.getString("title"), it.getString("artist"), it.getLong("duration"),
                     it.optInt("preset"), it.optBoolean("effectOn"), it.optLong("start"), it.optLong("end"),
-                )
+                ).tagged(Tag.entries.associateWith { tag -> it.optString(tag.key) })
             }
         }.getOrDefault(emptyList()).filter { fileOf(it).exists() }
     }
@@ -55,8 +57,13 @@ object Library {
     fun add(track: Track) = save(listOf(track) + tracks.filter { it.file != track.file })
 
     /** Saves new details of a song, keeping its place in the list. */
+    fun update(track: Track) = update(listOf(track))
+
     @Synchronized
-    fun update(track: Track) = save(tracks.map { if (it.file == track.file) track else it })
+    fun update(changed: List<Track>) {
+        val byFile = changed.associateBy { it.file }
+        save(tracks.map { byFile[it.file] ?: it })
+    }
 
     /** Puts [new] where [old] was and deletes the old audio. */
     @Synchronized
@@ -81,13 +88,13 @@ object Library {
     private fun save(updated: List<Track>) {
         tracks = updated
         val array = JSONArray()
-        updated.forEach {
-            array.put(
-                JSONObject().put("file", it.file).put("title", it.title)
-                    .put("artist", it.artist).put("duration", it.durationMs)
-                    .put("preset", it.preset).put("effectOn", it.effectOn)
-                    .put("start", it.startMs).put("end", it.endMs)
-            )
+        updated.forEach { track ->
+            val saved = JSONObject().put("file", track.file).put("title", track.title)
+                .put("artist", track.artist).put("duration", track.durationMs)
+                .put("preset", track.preset).put("effectOn", track.effectOn)
+                .put("start", track.startMs).put("end", track.endMs)
+            track.tags.forEach { (tag, value) -> saved.put(tag.key, value) }
+            array.put(saved)
         }
         val temp = File(index.path + ".tmp")
         temp.writeText(array.toString())

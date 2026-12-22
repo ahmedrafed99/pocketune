@@ -5,13 +5,16 @@ import android.app.AlertDialog
 import android.widget.EditText
 import android.widget.FrameLayout
 import app.pocketune.R
+import app.pocketune.library.Library
 import app.pocketune.library.Playlist
 import app.pocketune.library.PlaylistDeletion
 import app.pocketune.library.Playlists
+import app.pocketune.library.Tag
 import app.pocketune.library.Track
 import app.pocketune.library.deleteSong
+import app.pocketune.library.tagged
 
-/** What can be done with one song: put it in playlists, or delete it. */
+/** What can be done with one song: tag it, put it in playlists, or delete it. */
 fun showSongSheet(activity: Activity, track: Track) {
     val sheet = Sheet(activity, track.title, details(track))
 
@@ -19,6 +22,20 @@ fun showSongSheet(activity: Activity, track: Track) {
 
     fun fill() {
         sheet.body.removeAllViews()
+        val song = Library.find(track.file) ?: return
+        sheet.section("Tags")
+        Tag.entries.forEach { tag ->
+            row().apply {
+                bindRow(tag.title, song.tags[tag] ?: "Not set", "›")
+                setOnClickListener {
+                    askName(activity, tag.title, song.tags[tag].orEmpty(), "Such as ${tag.example}", allowEmpty = true) {
+                        Library.update(song.tagged(mapOf(tag to it)))
+                        fill()
+                    }
+                }
+            }
+        }
+        sheet.section("Playlists")
         row().apply {
             bindRow("New playlist", icon = R.drawable.ic_plus)
             setOnClickListener {
@@ -46,7 +63,7 @@ fun showSongSheet(activity: Activity, track: Track) {
             setOnClickListener {
                 sheet.dismiss()
                 confirm(activity, track.title, "Delete this song from your phone?", "Delete") {
-                    deleteSong(track)
+                    deleteSong(song)
                 }
             }
         }
@@ -79,10 +96,17 @@ fun showPlaylistSheet(activity: Activity, playlist: Playlist) {
     sheet.show()
 }
 
-fun askName(activity: Activity, title: String, current: String = "", done: (String) -> Unit) {
+fun askName(
+    activity: Activity,
+    title: String,
+    current: String = "",
+    hint: String = "Name, such as Night drive",
+    allowEmpty: Boolean = false,
+    done: (String) -> Unit,
+) {
     val field = EditText(activity).apply {
         setText(current)
-        hint = "Name, such as Night drive"
+        this.hint = hint
         setSingleLine()
     }
     val padded = FrameLayout(activity).apply {
@@ -92,7 +116,7 @@ fun askName(activity: Activity, title: String, current: String = "", done: (Stri
     AlertDialog.Builder(activity)
         .setTitle(title)
         .setView(padded)
-        .setPositiveButton("Save") { _, _ -> field.text.toString().trim().takeIf { it.isNotEmpty() }?.let(done) }
+        .setPositiveButton("Save") { _, _ -> field.text.toString().trim().takeIf { allowEmpty || it.isNotEmpty() }?.let(done) }
         .setNegativeButton("Cancel", null)
         .show()
 }

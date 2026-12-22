@@ -6,7 +6,9 @@ import app.pocketune.library.Playlist
 import app.pocketune.library.PlaylistDeletion
 import app.pocketune.library.Playlists
 import app.pocketune.library.TO_DELETE
+import app.pocketune.library.Tag
 import app.pocketune.library.Track
+import app.pocketune.library.tagged
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -20,6 +22,13 @@ private fun song(id: String): Track = requireNotNull(Library.find(id)) { "No suc
 
 private fun songs(args: JSONObject) = args.strings("song_ids").map { song(it).file }
 
+private fun describe(track: Track) = JSONObject()
+    .put("song_id", track.file).put("title", track.title)
+    .put("artist", track.artist).put("seconds", track.durationMs / 1000)
+    .also { song -> track.tags.forEach { (tag, value) -> song.put(tag.key, value) } }
+
+private val TAGS = Tag.entries.map { Param(it.key, "Such as ${it.example}. Empty removes it.", required = false) }
+
 private fun describe(playlist: Playlist) = JSONObject()
     .put("playlist_id", playlist.id).put("name", playlist.name)
     .put("synced", playlist.link.isNotEmpty())
@@ -31,11 +40,19 @@ private fun name(args: JSONObject) =
 /** Songs and playlists. Songs are never deleted directly: see delete_playlist. */
 fun libraryTools(context: Context) = listOf(
     Tool("list_songs", "Every song on the phone, newest first.", mood = Mood.THINKING) {
+        onMain { JSONArray(Library.tracks.map(::describe)) }
+    },
+    Tool(
+        "tag_songs",
+        "Set the tags of songs; all the songs given get the same values. Tags left out stay as they are. " +
+            "Reuse the values list_songs already shows, so songs group together.",
+        listOf(SONGS) + TAGS, Mood.TIDYING,
+    ) { args ->
+        val changes = Tag.entries.filter { args.has(it.key) }.associateWith { args.getString(it.key) }
+        require(changes.isNotEmpty()) { "No tags given" }
         onMain {
-            JSONArray(Library.tracks.map {
-                JSONObject().put("song_id", it.file).put("title", it.title)
-                    .put("artist", it.artist).put("seconds", it.durationMs / 1000)
-            })
+            Library.update(args.strings("song_ids").map { song(it).tagged(changes) })
+            "Tagged."
         }
     },
     Tool(

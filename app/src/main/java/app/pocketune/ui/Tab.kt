@@ -7,7 +7,8 @@ import app.pocketune.util.Prefs
 enum class Tab(val view: Int) {
     SONGS(R.id.tab_songs),
     PLAYLISTS(R.id.tab_playlists),
-    ARTISTS(R.id.tab_artists);
+    ARTISTS(R.id.tab_artists),
+    TAGS(R.id.tab_tags);
 
     companion object {
         var current: Tab

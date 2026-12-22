@@ -15,11 +15,12 @@ import app.pocketune.library.PlayCounts
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
+import app.pocketune.library.Tags
 import app.pocketune.library.Track
 import app.pocketune.player.PlayerService
 import app.pocketune.util.Prefs
 
-/** The main screen: the Songs, Playlists and Artists tabs, search, and the list. */
+/** The main screen: the Songs, Playlists, Artists and Tags tabs, search, and the list. */
 class LibraryScreen(private val activity: Activity, private val onPlay: () -> Unit) {
     private val list = view<ListView>(R.id.list)
     private val search = view<EditText>(R.id.search)
@@ -69,13 +70,15 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         view<TextView>(R.id.count).text = when {
             open != null || tab == Tab.SONGS -> "${songCount(songs.size)}, ${songs.sumOf { it.durationMs } / 60_000} min"
             tab == Tab.PLAYLISTS -> counted(Playlists.all.size, "playlist")
-            else -> counted(Artists.all.size, "artist")
+            tab == Tab.ARTISTS -> counted(Artists.all.size, "artist")
+            else -> counted(Tags.all.size, "tag")
         }
         view<View>(R.id.play_actions).visibility = shownIf(songs.isNotEmpty())
         view<TextView>(R.id.empty).text = when {
             Prefs.search.isNotEmpty() -> "Nothing matches your search."
             open != null -> "This playlist is empty.\nPress and hold a song to add it."
             tab == Tab.ARTISTS -> "No artists yet.\nThey appear as you save songs."
+            tab == Tab.TAGS -> "No tags yet.\nPress and hold a song to add some, or ask Claude."
             else -> "No songs yet.\nShare a video to Pocketune, or tap + above."
         }
     }
@@ -85,7 +88,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         Prefs.scrollOffset = list.getChildAt(0)?.let { it.top - list.paddingTop } ?: 0
     }
 
-    /** Closes search or an open playlist or artist. Returns false if there was nothing to close. */
+    /** Closes search or an open playlist, artist or tag. Returns false if there was nothing to close. */
     fun back(): Boolean {
         when {
             search.visibility == View.VISIBLE -> toggleSearch()
@@ -109,7 +112,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         list.setSelection(0)
     }
 
-    /** Counts a play of the open playlist (artists aren't counted). */
+    /** Counts a play of the open playlist (artists and tags aren't counted). */
     private fun countOpenPlaylist() = (adapter.open as? Playlist)?.let { PlayCounts.played(it) }
 
     private fun playAll(shuffled: Boolean) {

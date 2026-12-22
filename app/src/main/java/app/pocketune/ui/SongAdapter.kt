@@ -16,6 +16,8 @@ import app.pocketune.library.Library
 import app.pocketune.library.PlayCounts
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
+import app.pocketune.library.TagGroup
+import app.pocketune.library.Tags
 import app.pocketune.library.Track
 import app.pocketune.library.findGroup
 import app.pocketune.player.Player
@@ -24,7 +26,7 @@ import app.pocketune.util.Prefs
 /** The first line of the Playlists tab. */
 object NewPlaylist
 
-/** What the current view lists: songs (with downloads on top), playlists or artists, or one of their songs. */
+/** What the current view lists: songs (with downloads on top), playlists, artists or tags, or one of their songs. */
 class SongAdapter(private val context: Context) : BaseAdapter() {
     private var items: List<Any> = emptyList()
     var query = ""
@@ -33,7 +35,7 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
             refresh()
         }
 
-    /** The playlist or artist being looked at, or null. */
+    /** The playlist, artist or tag being looked at, or null. */
     val open: Group? get() = if (Tab.current == Tab.SONGS) null else findGroup(Prefs.openGroup)
 
     /** The songs of the current view, before searching. */
@@ -42,13 +44,14 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
     private fun matches(vararg texts: String) = texts.any { it.contains(query, ignoreCase = true) }
 
     fun refresh() {
-        val found = songs.filter { matches(it.title, it.artist) }
+        val found = songs.filter { matches(it.title, it.artist, *it.tags.values.toTypedArray()) }
         items = when {
             open != null -> found
             Tab.current == Tab.SONGS -> DownloadQueue.jobs + found
             Tab.current == Tab.PLAYLISTS -> listOf(NewPlaylist) +
                 Playlists.all.filter { matches(it.name) }.sortedByDescending { PlayCounts.of(it) }
-            else -> Artists.all.filter { matches(it.name) }
+            Tab.current == Tab.ARTISTS -> Artists.all.filter { matches(it.name) }
+            else -> Tags.all.filter { matches(it.name) }
         }
         notifyDataSetChanged()
     }
@@ -69,6 +72,9 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
                 covers = item.tracks, icon = R.drawable.ic_playlist,
             )
             is Artist -> row.bindRow(item.name, songCount(item.tracks.size), "›", covers = item.tracks)
+            is TagGroup -> row.bindRow(
+                item.name, "${item.tag.title}, ${songCount(item.tracks.size)}", "›", covers = item.tracks,
+            )
             is NewPlaylist -> row.bindRow("New playlist", icon = R.drawable.ic_plus)
             is Job -> bindJob(row, item)
         }
