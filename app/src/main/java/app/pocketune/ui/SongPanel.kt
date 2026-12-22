@@ -19,24 +19,18 @@ private const val LINE_DP = 44
  * What can be done with one song: put it in playlists, rename, tag or delete it.
  * Lives under the song in the list, or in a sheet. Call [refresh] when playlists change.
  */
-class SongPanel(private val activity: Activity, val file: String, onSearching: () -> Unit = {}) {
+class SongPanel(private val activity: Activity, val file: String) {
     val view: View = LayoutInflater.from(activity).inflate(R.layout.song_panel, null)
     private val find = view.findViewById<EditText>(R.id.panel_find)
     private val scroll = view.findViewById<ScrollView>(R.id.panel_scroll)
     private val lines = view.findViewById<ViewGroup>(R.id.panel_lines)
     private val song get() = Library.find(file)
-    val searching get() = find.hasFocus()
 
     /** The song's own playlists first, fixed when opened so lines don't jump when ticked. */
     private val order = Playlists.all.sortedByDescending { file in it.files }.map { it.id }.toMutableList()
 
     init {
         find.addTextChangedListener(afterTyping { refresh() })
-        find.setOnFocusChangeListener { _, focused ->
-            // Tells a list to keep this view, and so the typing, when it lays itself out again.
-            view.setHasTransientState(focused)
-            onSearching()
-        }
         click(R.id.panel_new) {
             askName(activity, "New playlist", find.text.toString().trim()) { name ->
                 val id = Playlists.create(name).id
