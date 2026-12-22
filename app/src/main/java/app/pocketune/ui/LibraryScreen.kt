@@ -28,6 +28,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     init {
         list.adapter = adapter
+        list.itemsCanFocus = true
         list.emptyView = view(R.id.empty)
 
         search.setText(Prefs.search)
@@ -88,9 +89,10 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         Prefs.scrollOffset = list.getChildAt(0)?.let { it.top - list.paddingTop } ?: 0
     }
 
-    /** Closes search or an open playlist, artist or tag. Returns false if there was nothing to close. */
+    /** Closes a song's panel, search or an open playlist, artist or tag. Returns false if there was nothing to close. */
     fun back(): Boolean {
         when {
+            adapter.opened != null -> closePanel()
             search.visibility == View.VISIBLE -> toggleSearch()
             adapter.open != null -> openGroup("")
             else -> return false
@@ -108,6 +110,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     private fun openGroup(id: String) {
         Prefs.openGroup = id
+        adapter.openPanel(null)
         refresh()
         list.setSelection(0)
     }
@@ -124,7 +127,14 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         onPlay()
     }
 
+    private fun closePanel() {
+        activity.hideKeyboard(list)
+        adapter.openPanel(null)
+    }
+
     private fun tap(item: Any) {
+        // While a panel is open, a tap elsewhere only closes it.
+        if (adapter.opened != null) return closePanel()
         when (item) {
             is Track -> {
                 PlayCounts.played(item)
@@ -146,7 +156,11 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     private fun hold(item: Any): Boolean {
         when (item) {
-            is Track -> showSongSheet(activity, item)
+            is Track -> if (item.file == adapter.opened) closePanel() else {
+                adapter.openPanel(item.file)
+                // Brings the panel into view without pushing its song off the top.
+                list.post { list.smoothScrollToPosition(adapter.panelPosition, adapter.panelPosition - 1) }
+            }
             is Playlist -> showPlaylistSheet(activity, item)
             else -> return false
         }

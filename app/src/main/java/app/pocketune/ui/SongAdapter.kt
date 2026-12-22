@@ -1,6 +1,6 @@
 package app.pocketune.ui
 
-import android.content.Context
+import android.app.Activity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -27,13 +27,26 @@ import app.pocketune.util.Prefs
 object NewPlaylist
 
 /** What the current view lists: songs (with downloads on top), playlists, artists or tags, or one of their songs. */
-class SongAdapter(private val context: Context) : BaseAdapter() {
+class SongAdapter(private val activity: Activity) : BaseAdapter() {
     private var items: List<Any> = emptyList()
     var query = ""
         set(value) {
             field = value
             refresh()
         }
+
+    /** The panel open under a song, or null. It keeps its view, so typing in it survives a refresh. */
+    private var panel: SongPanel? = null
+    val opened get() = panel?.file
+
+    /** Opens the panel under [file], or closes it when null. */
+    fun openPanel(file: String?) {
+        panel = file?.let { SongPanel(activity, it) }
+        refresh()
+    }
+
+    /** Where the panel is in the list. */
+    val panelPosition get() = items.indexOf(panel)
 
     /** The playlist, artist or tag being looked at, or null. */
     val open: Group? get() = if (Tab.current == Tab.SONGS) null else findGroup(Prefs.openGroup)
@@ -53,19 +66,30 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
             Tab.current == Tab.ARTISTS -> Artists.all.filter { matches(it.name) }
             else -> Tags.all.filter { matches(it.name) }
         }
+        panel?.let { open ->
+            val at = items.indexOfFirst { it is Track && it.file == open.file }
+            if (at < 0) panel = null
+            else items = items.toMutableList().apply { add(at + 1, open) }
+        }
         notifyDataSetChanged()
     }
 
     override fun getCount() = items.size
     override fun getItem(position: Int) = items[position]
     override fun getItemId(position: Int) = position.toLong()
+    override fun getItemViewType(position: Int) = if (items[position] is SongPanel) IGNORE_ITEM_VIEW_TYPE else 0
+    override fun areAllItemsEnabled() = false
+    override fun isEnabled(position: Int) = items[position] !is SongPanel
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-        val row = convertView ?: context.inflateRow(parent)
-        when (val item = items[position]) {
+        val item = items[position]
+        if (item is SongPanel) return item.view.also { item.refresh() }
+        val row = convertView ?: activity.inflateRow(parent)
+        when (item) {
             is Track -> row.bindRow(
                 item.title, item.artist, time(item.durationMs),
                 covers = listOf(item), highlighted = item.file == Player.current?.file,
+                held = item.file == opened,
             )
             is Playlist -> row.bindRow(
                 item.name, songCount(item.tracks.size) + if (item.link.isEmpty()) "" else ", synced", "›",

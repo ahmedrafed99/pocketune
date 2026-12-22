@@ -1,0 +1,49 @@
+<!-- Filled by SongPanel: playlists to tick, then what else can be done with the song. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/held"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="14dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginBottom="8dp">
+
+        <EditText
+            android:id="@+id/panel_find"
+            style="@style/Field"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/field"
+            android:hint="Find a playlist"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:paddingHorizontal="14dp" />
+
+        <TextView android:id="@+id/panel_new" style="@style/Pill" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_weight="0" android:paddingHorizontal="16dp" android:text="+ New" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/panel_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp">
+
+        <LinearLayout android:id="@+id/panel_lines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp">
+
+        <TextView android:id="@+id/panel_rename" style="@style/Pill" android:layout_height="42dp" android:layout_marginEnd="8dp" android:text="Rename" />
+        <TextView android:id="@+id/panel_tags" style="@style/Pill" android:layout_height="42dp" android:layout_marginEnd="8dp" android:text="Tags" />
+        <TextView android:id="@+id/panel_delete" style="@style/Pill" android:layout_height="42dp" android:text="Delete" android:textColor="@color/danger" />
+    </LinearLayout>
+</LinearLayout>

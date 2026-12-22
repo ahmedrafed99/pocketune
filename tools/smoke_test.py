@@ -54,16 +54,25 @@ def screen():
     return shell("cat /sdcard/ui.xml")
 
 
-def tap(pattern, last=False):
-    """Taps the middle of the first (or last) view whose text or description matches."""
+def locate(pattern, last=False):
+    """The middle of the first (or last) view whose text or description matches."""
     def find():
         nodes = re.findall(r"<node [^>]*>", screen())
         for node in reversed(nodes) if last else nodes:
             if re.search(rf'(text|content-desc)="{pattern}"', node):
                 x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
                 return (x1 + x2) // 2, (y1 + y2) // 2
-    x, y = wait_for(f"find {pattern!r} on screen", find, 60)
+    return wait_for(f"find {pattern!r} on screen", find, 60)
+
+
+def tap(pattern, last=False):
+    x, y = locate(pattern, last)
     shell(f"input tap {x} {y}")
+
+
+def hold(pattern):
+    x, y = locate(pattern)
+    shell(f"input swipe {x} {y} {x} {y} 900")
 
 
 def is_playing():
@@ -161,6 +170,17 @@ def main(apk):
     assert 'text="Wi-Fi only"' in screen(), "the settings are missing"
     shot("10-settings")
     shell("input keyevent KEYCODE_BACK")
+    hold("testsong")
+    time.sleep(1)
+    assert 'text="Find a playlist"' in screen() and 'text="Rename"' in screen(), "the song's panel didn't open"
+    shot("10b-song-panel")
+    tap("Road mix")
+    time.sleep(1)
+    shot("10c-song-ticked")
+    tap("Road mix")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    assert 'text="Find a playlist"' not in screen(), "back didn't close the panel"
     tap("Playlists")
     time.sleep(1)
     assert 'text="Road mix"' in screen(), "the synced playlist is not listed"
