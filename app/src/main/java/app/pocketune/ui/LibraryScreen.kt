@@ -29,6 +29,13 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
     init {
         list.adapter = adapter
         list.itemsCanFocus = true
+        adapter.onSearching = {
+            // Posted: focus can change in the middle of a layout.
+            list.post {
+                makeRoom()
+                if (adapter.searching) list.setSelection(adapter.panelPosition)
+            }
+        }
         list.emptyView = view(R.id.empty)
 
         search.setText(Prefs.search)
@@ -53,6 +60,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
 
     fun refresh() {
         adapter.refresh()
+        makeRoom()
         val tab = Tab.current
         val open = adapter.open
         val songs = adapter.songs
@@ -127,18 +135,16 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         onPlay()
     }
 
-    /** A panel needs the room the keyboard takes, so what surrounds the list makes way. */
-    fun keyboard(shown: Boolean) {
-        val typing = shown && adapter.opened != null && list.hasFocus()
-        view<View>(R.id.list_header).visibility = shownIf(!typing)
-        view<View>(R.id.dock).visibility = shownIf(!typing)
-        // In the same layout pass, so the box being typed in never leaves the screen.
-        if (typing) list.setSelection(adapter.panelPosition)
+    /** Typing needs the room the keyboard takes, so what surrounds the list makes way. */
+    private fun makeRoom() {
+        view<View>(R.id.list_header).visibility = shownIf(!adapter.searching)
+        view<View>(R.id.dock).visibility = shownIf(!adapter.searching)
     }
 
     private fun closePanel() {
         activity.hideKeyboard(list)
         adapter.openPanel(null)
+        makeRoom()
     }
 
     private fun tap(item: Any) {
@@ -167,6 +173,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         when (item) {
             is Track -> if (item.file == adapter.opened) closePanel() else {
                 adapter.openPanel(item.file)
+                makeRoom()
                 // Brings the panel into view without pushing its song off the top.
                 list.post { list.smoothScrollToPosition(adapter.panelPosition, adapter.panelPosition - 1) }
             }

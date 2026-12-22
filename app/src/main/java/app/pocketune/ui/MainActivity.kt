@@ -136,19 +136,15 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun fitSystemBars() {
         findViewById<View>(R.id.root).setOnApplyWindowInsetsListener { view, insets ->
-            val keyboard: Boolean
             if (Build.VERSION.SDK_INT >= 30) {
-                keyboard = insets.isVisible(WindowInsets.Type.ime())
                 val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             } else {
-                keyboard = insets.systemWindowInsetBottom > dp(150)
                 view.setPadding(
                     insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
                     insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
                 )
             }
-            if (::library.isInitialized) library.keyboard(keyboard)
             insets
         }
     }
