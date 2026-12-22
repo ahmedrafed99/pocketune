@@ -178,6 +178,30 @@ def main(apk):
     time.sleep(1)
     shot("10c-song-ticked")
     tap("Road mix")
+
+    # More playlists than the panel shows at once, each named by what is typed in its search box.
+    for name in ("Gym", "Sleep", "Study", "Calm", "Piano"):
+        tap("Find a playlist")
+        shell(f"input text {name}")
+        time.sleep(1)
+        assert f'text="{name}"' in screen(), "typing in the panel lost the text"
+        tap("\\+ New")
+        tap("(?:Save|SAVE)")
+        time.sleep(1)
+    shot("10d-many-playlists")
+    tap("Find a playlist")
+    shell("input text Road")
+    time.sleep(2)
+    shot("10e-searching")
+    assert 'text="Road mix"' in screen() and 'text="Gym"' not in screen(), "searching didn't narrow the list"
+    for _ in "Road":
+        shell("input keyevent KEYCODE_DEL")
+    shell("input keyevent KEYCODE_BACK")  # puts the keyboard away
+    time.sleep(1)
+    x, y = locate("Study")
+    shell(f"input swipe {x} {y} {x} {y - 150} 400")
+    time.sleep(1)
+    shot("10f-scrolled")
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
     assert 'text="Find a playlist"' not in screen(), "back didn't close the panel"
