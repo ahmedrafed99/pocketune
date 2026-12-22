@@ -5,72 +5,9 @@ import android.app.AlertDialog
 import android.widget.EditText
 import android.widget.FrameLayout
 import app.pocketune.R
-import app.pocketune.library.Library
 import app.pocketune.library.Playlist
 import app.pocketune.library.PlaylistDeletion
 import app.pocketune.library.Playlists
-import app.pocketune.library.Tag
-import app.pocketune.library.Track
-import app.pocketune.library.deleteSong
-import app.pocketune.library.tagged
-
-/** What can be done with one song: tag it, put it in playlists, or delete it. */
-fun showSongSheet(activity: Activity, track: Track) {
-    val sheet = Sheet(activity, track.title, details(track))
-
-    fun row() = sheet.context.inflateRow(sheet.body).also { sheet.body.addView(it) }
-
-    fun fill() {
-        sheet.body.removeAllViews()
-        val song = Library.find(track.file) ?: return
-        sheet.section("Tags")
-        Tag.entries.forEach { tag ->
-            row().apply {
-                bindRow(tag.title, song.tags[tag] ?: "Not set", "›")
-                setOnClickListener {
-                    askName(activity, tag.title, song.tags[tag].orEmpty(), "Such as ${tag.example}", allowEmpty = true) {
-                        Library.update(song.tagged(mapOf(tag to it)))
-                        fill()
-                    }
-                }
-            }
-        }
-        sheet.section("Playlists")
-        row().apply {
-            bindRow("New playlist", icon = R.drawable.ic_plus)
-            setOnClickListener {
-                askName(activity, "New playlist") { name ->
-                    Playlists.toggle(Playlists.create(name).id, track.file)
-                    fill()
-                }
-            }
-        }
-        Playlists.all.forEach { playlist ->
-            row().apply {
-                val inside = track.file in playlist.files
-                bindRow(
-                    playlist.name, songCount(playlist.tracks.size), if (inside) "✓" else "○",
-                    covers = playlist.tracks, icon = R.drawable.ic_playlist, highlighted = inside,
-                )
-                setOnClickListener {
-                    Playlists.toggle(playlist.id, track.file)
-                    fill()
-                }
-            }
-        }
-        row().apply {
-            bindRow("Delete from phone", "Removes the song everywhere", icon = R.drawable.ic_storage)
-            setOnClickListener {
-                sheet.dismiss()
-                confirm(activity, track.title, "Delete this song from your phone?", "Delete") {
-                    deleteSong(song)
-                }
-            }
-        }
-    }
-    fill()
-    sheet.show()
-}
 
 /** Rename or delete a playlist. */
 fun showPlaylistSheet(activity: Activity, playlist: Playlist) {

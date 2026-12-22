@@ -8,6 +8,12 @@
     <color name="accent">#DCB873</color>
     <color name="accent_deep">#B98A32</color>
     <color name="on_accent">#16120A</color>
+    <!-- The held song, its tooltip, a playlist it is in, and deleting. -->
+    <color name="held">#2A2316</color>
+    <color name="menu">#24211D</color>
+    <color name="menu_line">#4A4238</color>
+    <color name="chosen">#3A2F18</color>
+    <color name="danger">#EF8D7D</color>
     <color name="claude">#D97757</color>
     <color name="icon_background">#101010</color>
 
@@ -62,6 +68,12 @@
         <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
         <item name="android:tint">@color/text</item>
         <item name="android:scaleType">center</item>
+    </style>
+
+    <!-- Selected while its part of the tooltip is open. -->
+    <style name="MenuButton" parent="Button">
+        <item name="android:layout_width">56dp</item>
+        <item name="android:background">@drawable/menu_button</item>
     </style>
 
     <style name="HeaderButton" parent="Button">

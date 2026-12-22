@@ -25,6 +25,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
     private val list = view<ListView>(R.id.list)
     private val search = view<EditText>(R.id.search)
     private val adapter = SongAdapter(activity)
+    private var menu: SongMenu? = null
 
     init {
         list.adapter = adapter
@@ -44,7 +45,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         click(R.id.play_all) { playAll(shuffled = false) }
         click(R.id.shuffle_all) { playAll(shuffled = true) }
         list.setOnItemClickListener { _, _, position, _ -> tap(adapter.getItem(position)) }
-        list.setOnItemLongClickListener { _, _, position, _ -> hold(adapter.getItem(position)) }
+        list.setOnItemLongClickListener { _, row, position, _ -> hold(adapter.getItem(position), row) }
 
         refresh()
         list.setSelectionFromTop(Prefs.scrollIndex, Prefs.scrollOffset)
@@ -98,6 +99,10 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         return true
     }
 
+    fun closeMenu() {
+        menu?.dismiss()
+    }
+
     /** New downloads show up on the Songs tab. */
     fun showSongs() = showTab(Tab.SONGS)
 
@@ -144,9 +149,12 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         }
     }
 
-    private fun hold(item: Any): Boolean {
+    private fun hold(item: Any, row: View): Boolean {
         when (item) {
-            is Track -> showSongSheet(activity, item)
+            is Track -> {
+                adapter.held = item.file
+                menu = SongMenu(activity, item.file, row) { adapter.held = null }.also { it.show() }
+            }
             is Playlist -> showPlaylistSheet(activity, item)
             else -> return false
         }

@@ -11,9 +11,9 @@ download `pocketune.apk` and open it.
 ## Use
 - **Add a song:** share a video to Pocketune, or copy its link and tap **+**.
 - **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
-- **Playlists:** make your own on the **Playlists** tab. Long-press a song to add it, or to delete it from the phone.
+- **Playlists:** make your own on the **Playlists** tab. Long-press a song for a tooltip: edit it, tick its playlists, or delete it.
 - **Artists:** the **Artists** tab groups your songs by artist; open one to play or shuffle it.
-- **Tags:** each song can have a language, a genre and a category. Long-press a song to set them, or ask Claude
+- **Tags:** each song can have a language, a genre and a category. Long-press a song and tap the pencil, or ask Claude
   to do it. The **Tags** tab groups your songs by them, and search finds them.
 - **Effect:** tap the pill on the player to turn it on or off. Its **⋯** edits presets, renames the song and trims it.
 - **PC control:** turn it on in the menu, tap **Copy setup info** and paste it into Claude Code on a PC on the

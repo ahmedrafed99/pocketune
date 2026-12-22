@@ -35,6 +35,13 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
             refresh()
         }
 
+    /** The song whose tooltip is open, or null. */
+    var held: String? = null
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
+
     /** The playlist, artist or tag being looked at, or null. */
     val open: Group? get() = if (Tab.current == Tab.SONGS) null else findGroup(Prefs.openGroup)
 
@@ -66,6 +73,7 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
             is Track -> row.bindRow(
                 item.title, item.artist, time(item.durationMs),
                 covers = listOf(item), highlighted = item.file == Player.current?.file,
+                held = item.file == held,
             )
             is Playlist -> row.bindRow(
                 item.name, songCount(item.tracks.size) + if (item.link.isEmpty()) "" else ", synced", "›",

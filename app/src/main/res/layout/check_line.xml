@@ -1,0 +1,19 @@
+<!-- One playlist in SongMenu, with a tick when the song is in it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="44dp"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="10dp">
+
+    <TextView
+        android:id="@+id/line_tick"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/on_accent"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView android:id="@+id/line_name" style="@style/Title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingStart="12dp" />
+</LinearLayout>

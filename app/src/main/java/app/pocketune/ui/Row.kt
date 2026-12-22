@@ -20,7 +20,9 @@ fun View.bindRow(
     icon: Int = R.drawable.ic_note,
     highlighted: Boolean = false,
     progress: Int? = null,
+    held: Boolean = false,
 ) {
+    setBackgroundResource(if (held) R.color.held else 0)
     findViewById<CoverView>(R.id.row_cover).show(covers, icon)
     findViewById<TextView>(R.id.row_title).apply {
         text = title
