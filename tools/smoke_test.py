@@ -250,6 +250,21 @@ def main(apk):
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
 
+    # With an artist to choose, the next song picks it from a list.
+    tap("Unknown artist")
+    hold("testsong \\(trimmed\\)")
+    tap("Edit song")
+    time.sleep(1)
+    tap("Artist")
+    time.sleep(1)
+    assert 'text="New artist"' in screen(), "the artists were not offered"
+    shot("12f-pick-artist")
+    tap("Zed", last=True)
+    time.sleep(1)
+    assert 'text="Zed"' in screen(), "the picked artist was not saved"
+    shell("input keyevent KEYCODE_BACK")  # the edit sheet; the emptied artist is already closed
+    time.sleep(1)
+
     tap("Playlists")
     time.sleep(1)
     pc_control_check.check(adb, shell, tap, shot, wait_for, screen, PACKAGE, lambda: len(shell(f"ls {MUSIC}").split()))

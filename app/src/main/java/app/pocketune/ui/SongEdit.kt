@@ -27,7 +27,7 @@ fun showEditSheet(activity: Activity, file: String) {
             }
         }
         row("Artist", song.artist.ifEmpty { "Not set" }) {
-            askName(activity, "Artist", song.artist, "Artist name", allowEmpty = true) {
+            showArtistPicker(activity, song.artist) {
                 Library.update(song.copy(artist = it))
                 fill()
             }
