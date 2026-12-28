@@ -11,11 +11,12 @@ download `pocketune.apk` and open it.
 ## Use
 - **Add a song:** share a video to Pocketune, or copy its link and tap **+**.
 - **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
-- **Playlists:** make your own on the **Playlists** tab. Long-press a song for a tooltip: edit it, tick its playlists, or delete it.
-- **Artists:** the **Artists** tab groups your songs by artist; open one to play or shuffle it. To move songs under an artist, open the artist and tap **+**, or long-press one song, tap the pencil and pick its **Artist**.
-- **Tags:** each song can have a language, a genre and a category. Long-press a song and tap the pencil, or ask Claude
+- **Playlists:** make your own on the **Playlists** tab. Long-press a song for a tooltip: rename it, move it (playlists or artist), or delete it.
+- **Song page:** tap a song to play it and open its page. Tap a tag there to set it, or the pencil to change anything else.
+- **Artists:** the **Artists** tab groups your songs by artist; open one to play or shuffle it. To move songs under an artist, open the artist and tap **+**, or long-press one song and tap the folder.
+- **Tags:** each song can have a language, a genre and a category. Set them on the song's page, or ask Claude
   to do it. The **Tags** tab groups your songs by them, and search finds them.
-- **Effect:** tap the pill on the player to turn it on or off. Its **⋯** edits presets, renames the song and trims it.
+- **Effect:** tap the pill on the player to turn it on or off. The **⋯** beside it edits presets, renames the song and trims it.
 - **PC control:** turn it on in the menu, tap **Copy setup info** and paste it into Claude Code on a PC on the
   same Wi-Fi. This is needed once: the PC finds the phone by the name `pocketune.local`, so it keeps working when
   the network changes. Claude can then search and download songs and manage playlists. It never deletes songs on its own:

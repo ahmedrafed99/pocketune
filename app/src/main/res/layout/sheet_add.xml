@@ -29,7 +29,7 @@
             android:gravity="center"
             android:paddingHorizontal="16dp"
             android:text="Paste"
-            android:textColor="@color/accent"
+            android:textColor="@color/text"
             android:textStyle="bold" />
     </LinearLayout>
 

@@ -11,18 +11,15 @@
         android:layout_gravity="end"
         android:padding="6dp">
 
-        <ImageButton android:id="@+id/menu_edit" style="@style/MenuButton" android:contentDescription="Edit song" android:src="@drawable/ic_edit" />
-        <ImageButton android:id="@+id/menu_playlists" style="@style/MenuButton" android:contentDescription="Song playlists" android:src="@drawable/ic_playlist" />
-        <ImageButton android:id="@+id/menu_delete" style="@style/MenuButton" android:contentDescription="Delete song" android:src="@drawable/ic_delete" android:tint="@color/danger" />
+        <ImageButton android:id="@+id/menu_rename" style="@style/MenuButton" android:contentDescription="Rename song" android:src="@drawable/ic_edit" />
+        <ImageButton android:id="@+id/menu_move" style="@style/MenuButton" android:contentDescription="Move song" android:src="@drawable/ic_move" />
+        <ImageButton android:id="@+id/menu_delete" style="@style/MenuButton" android:contentDescription="Delete song" android:src="@drawable/ic_delete" />
     </LinearLayout>
 
-    <ScrollView
-        android:id="@+id/menu_scroll"
-        android:layout_width="240dp"
-        android:layout_height="0dp"
-        android:paddingHorizontal="6dp"
-        android:visibility="gone">
-
-        <LinearLayout android:id="@+id/menu_lines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-    </ScrollView>
+    <include
+        android:id="@+id/menu_panel"
+        layout="@layout/move_panel"
+        android:layout_width="250dp"
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
 </LinearLayout>

@@ -36,7 +36,7 @@ class CoverView(context: Context, attributes: AttributeSet? = null) : ImageView(
         tint = images.firstOrNull()?.let { Bitmap.createScaledBitmap(it, 1, 1, true).getPixel(0, 0) }
         if (images.isEmpty()) {
             scaleType = ScaleType.CENTER
-            imageTintList = ColorStateList.valueOf(context.getColor(R.color.accent))
+            imageTintList = ColorStateList.valueOf(context.getColor(R.color.mute))
             setImageResource(icon)
         } else {
             scaleType = ScaleType.CENTER_CROP

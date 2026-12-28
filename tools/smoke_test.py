@@ -79,6 +79,21 @@ def is_playing():
     return re.search(r"state=PlaybackState \{state=(PLAYING\(3\)|3,)", shell("dumpsys media_session"))
 
 
+def pause():
+    """A still screen can be inspected."""
+    shell("input keyevent KEYCODE_MEDIA_PAUSE")
+    wait_for("headset pause button", lambda: not is_playing(), 10)
+
+
+def edit_song(pattern):
+    """Opens a song's page from the list, then its edit sheet."""
+    tap(pattern)
+    wait_for("playback started", is_playing, 30)
+    pause()
+    tap("Edit song")
+    time.sleep(1)
+
+
 def serve(folder):
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -126,10 +141,9 @@ def main(apk):
 
     shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
     time.sleep(2)
-    shell("input keyevent KEYCODE_MEDIA_PAUSE")  # a still screen can be inspected
-    wait_for("headset pause button", lambda: not is_playing(), 10)
-    tap("testsong", last=True)  # the bottom bar
+    pause()
     time.sleep(1)
+    assert 'content-desc="Edit song"' in screen(), "tapping the song didn't open its page"
     shot("4-player")
 
     tap("Slowed \\+ reverb[^\"]*")
@@ -174,13 +188,14 @@ def main(apk):
     time.sleep(1)
     shot("10b-song-tooltip")
     assert 'content-desc="Delete song"' in screen(), "the song's tooltip didn't open"
-    tap("Edit song")
+    tap("Rename song")
     time.sleep(1)
-    assert 'text="Artist"' in screen() and 'text="Genre"' in screen(), "the pencil didn't open the song's details"
-    shot("10c-edit-song")
-    shell("input keyevent KEYCODE_BACK")
+    assert 'text="testsong"' in screen(), "the pencil didn't offer the name"
+    shot("10c-rename-song")
+    tap("(?:Cancel|CANCEL)")
+    time.sleep(1)
     hold("testsong")
-    tap("Song playlists")
+    tap("Move song")
     tap("Road mix")
     time.sleep(1)
     shot("10d-song-ticked")
@@ -224,16 +239,18 @@ def main(apk):
 
     # Name one song's artist, then add another from the artist's page.
     tap("Unknown artist")
-    hold("testsong")
-    tap("Edit song")
-    time.sleep(1)
+    edit_song("testsong")
+    assert 'text="Artist"' in screen() and 'text="Genre"' in screen(), "the song's details are missing"
+    shot("12c-edit-song")
     tap("Artist")
+    tap("New artist")
     tap("Artist name")
     shell("input text Zed")
     tap("(?:Save|SAVE)")
     time.sleep(2)
-    shell("input keyevent KEYCODE_BACK")  # the edit sheet
-    time.sleep(1)
+    for _ in range(3):  # the move sheet, the edit sheet, the song's page
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1)
     shell("input keyevent KEYCODE_BACK")  # Unknown artist
     time.sleep(1)
     tap("Zed")
@@ -252,18 +269,17 @@ def main(apk):
 
     # With an artist to choose, the next song picks it from a list.
     tap("Unknown artist")
-    hold("testsong \\(trimmed\\)")
-    tap("Edit song")
-    time.sleep(1)
+    edit_song("testsong \\(trimmed\\)")
     tap("Artist")
     time.sleep(1)
     assert 'text="New artist"' in screen(), "the artists were not offered"
     shot("12f-pick-artist")
     tap("Zed", last=True)
     time.sleep(1)
-    assert 'text="Zed"' in screen(), "the picked artist was not saved"
-    shell("input keyevent KEYCODE_BACK")  # the edit sheet; the emptied artist is already closed
-    time.sleep(1)
+    assert 'text="✓"' in screen(), "the picked artist was not saved"
+    for _ in range(3):  # the move sheet, the edit sheet, the song's page; the emptied artist is already closed
+        shell("input keyevent KEYCODE_BACK")
+        time.sleep(1)
 
     tap("Playlists")
     time.sleep(1)

@@ -1,5 +1,5 @@
 <resources>
-    <!-- Warm black with champagne gold, to match the icon. -->
+    <!-- Warm black and cream. Gold, from the icon, only marks what is playing, chosen or in progress. -->
     <color name="background">#0E0D0C</color>
     <color name="card">#1A1816</color>
     <color name="line">#2E2A26</color>
@@ -8,12 +8,11 @@
     <color name="accent">#DCB873</color>
     <color name="accent_deep">#B98A32</color>
     <color name="on_accent">#16120A</color>
-    <!-- The held song, its tooltip, a playlist it is in, and deleting. -->
-    <color name="held">#2A2316</color>
-    <color name="menu">#24211D</color>
-    <color name="menu_line">#4A4238</color>
-    <color name="chosen">#3A2F18</color>
-    <color name="danger">#EF8D7D</color>
+    <!-- The held song, its tooltip and the button open in it. -->
+    <color name="held">#1E1C1A</color>
+    <color name="menu">#1E1C1A</color>
+    <color name="menu_line">#33302C</color>
+    <color name="chosen">#33302C</color>
     <color name="claude">#D97757</color>
     <color name="icon_background">#101010</color>
 
@@ -76,6 +75,17 @@
         <item name="android:background">@drawable/menu_button</item>
     </style>
 
+    <style name="Segment">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">36dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/segment</item>
+        <item name="android:textColor">@color/segment_text</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:fontVariationSettings">\'wght\' 800</item>
+    </style>
+
     <style name="HeaderButton" parent="Button">
         <item name="android:layout_width">44dp</item>
     </style>
@@ -107,7 +117,7 @@
     <style name="Done" parent="Action">
         <item name="android:layout_width">96dp</item>
         <item name="android:layout_marginTop">0dp</item>
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">@color/text</item>
     </style>
 
     <style name="Pill">

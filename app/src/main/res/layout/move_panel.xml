@@ -1,0 +1,24 @@
+<!-- Playlists or artist for one song, filled by MovePanel. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="6dp">
+
+        <TextView android:id="@+id/move_playlists" style="@style/Segment" android:text="Playlists" />
+        <TextView android:id="@+id/move_artist" style="@style/Segment" android:layout_marginStart="4dp" android:text="Artist" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/move_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp">
+
+        <LinearLayout android:id="@+id/move_lines" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </ScrollView>
+</LinearLayout>

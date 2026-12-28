@@ -24,6 +24,9 @@ gradle assembleRelease                # phone APK (arm64)
 gradle assembleRelease -Pabi=x86_64   # emulator APK
 ```
 
+Without Gradle installed, `python tools/build_local.py` fetches it and builds the emulator APK; pass Gradle
+arguments to run something else.
+
 The APK is written to `app/build/outputs/apk/release/`. Without the signing variables below it is signed with a
 debug key, so Android won't install it over a released version. Uninstalling first **deletes the downloaded songs**.
 

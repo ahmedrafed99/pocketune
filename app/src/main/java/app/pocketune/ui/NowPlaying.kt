@@ -4,17 +4,19 @@ import android.app.Activity
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.library.Playlists
+import app.pocketune.library.UNKNOWN_ARTIST
 import app.pocketune.player.Player
 import app.pocketune.player.PlayerService
 import app.pocketune.util.Prefs
 
-/** The bottom bar and the full player screen. */
+/** The bottom bar and the song page: the full player with the song's details. */
 class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit) {
     private val mini = view<View>(R.id.mini)
     private val screen = view<View>(R.id.player)
@@ -40,9 +42,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
     init {
         mini.setOnClickListener { open(true) }
         view<View>(R.id.close).setOnClickListener { open(false) }
-        view<View>(R.id.song_options).setOnClickListener { button ->
-            Player.current?.let { SongMenu(activity, it.file, button).show() }
-        }
+        view<View>(R.id.edit_song).setOnClickListener { Player.current?.let { showEditSheet(activity, it.file) } }
         command(R.id.previous, PlayerService.PREVIOUS)
         listOf(R.id.mini_toggle, R.id.toggle).forEach { command(it, PlayerService.TOGGLE) }
         listOf(R.id.mini_next, R.id.next).forEach { command(it, PlayerService.NEXT) }
@@ -72,13 +72,17 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
         val track = Player.current
         mini.visibility = if (track == null) View.GONE else View.VISIBLE
         if (track == null) {
-            screen.visibility = View.GONE
+            // The song on the page was deleted, so the page closes for good.
+            if (isOpen) open(false)
             return
         }
+        // A tapped song's page opens once the player has the song.
+        screen.visibility = if (Prefs.playerOpen) View.VISIBLE else View.GONE
         view<TextView>(R.id.mini_title).text = track.title
         view<TextView>(R.id.mini_artist).text = track.artist
         view<TextView>(R.id.title).text = track.title
-        view<TextView>(R.id.details).text = track.artist
+        view<TextView>(R.id.details).text = track.artist.ifEmpty { UNKNOWN_ARTIST }
+        view<ViewGroup>(R.id.tags).showTagChips(activity, track)
         view<TextView>(R.id.playing_from).text = "Playing from ${Playlists.find(Prefs.queue)?.name ?: "Library"}"
         view<CoverView>(R.id.mini_cover).show(listOf(track))
         val cover = view<CoverView>(R.id.cover)

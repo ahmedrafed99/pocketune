@@ -52,7 +52,7 @@ class MainActivity : Activity() {
         fitSystemBars()
 
         val onPlay = { maintenance.allowBackground(askedByUser = false) }
-        library = LibraryScreen(this, onPlay)
+        library = LibraryScreen(this, onPlay) { playing.open(true) }
         playing = NowPlaying(this, onPlay)
         claude = PresenceOverlay(this)
         stage = StageDirector(this)

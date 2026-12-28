@@ -23,7 +23,11 @@ import app.pocketune.player.PlayerService
 import app.pocketune.util.Prefs
 
 /** The main screen: the Songs, Playlists, Artists and Tags tabs, search, and the list. */
-class LibraryScreen(private val activity: Activity, private val onPlay: () -> Unit) {
+class LibraryScreen(
+    private val activity: Activity,
+    private val onPlay: () -> Unit,
+    private val openSongPage: () -> Unit,
+) {
     private val list = view<ListView>(R.id.list)
     private val search = view<EditText>(R.id.search)
     private val adapter = SongAdapter(activity)
@@ -83,7 +87,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
             Prefs.search.isNotEmpty() -> "Nothing matches your search."
             open != null -> "This playlist is empty.\nPress and hold a song to add it."
             tab == Tab.ARTISTS -> "No artists yet.\nThey appear as you save songs."
-            tab == Tab.TAGS -> "No tags yet.\nPress and hold a song to add some, or ask Claude."
+            tab == Tab.TAGS -> "No tags yet.\nTap a song to add some, or ask Claude."
             else -> "No songs yet.\nShare a video to Pocketune, or tap + above."
         }
     }
@@ -146,6 +150,8 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
                     putExtra(PlayerService.QUEUE, adapter.open?.id.orEmpty())
                 }
                 onPlay()
+                activity.hideKeyboard(search)
+                openSongPage()
             }
             is Group -> openGroup(item.id)
             is NewPlaylist -> askName(activity, "New playlist") { Playlists.create(it) }

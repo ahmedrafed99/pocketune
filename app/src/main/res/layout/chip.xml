@@ -1,0 +1,10 @@
+<!-- A tag on the song page; see showTagChips. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="32dp"
+    android:layout_marginEnd="6dp"
+    android:fontVariationSettings="'wght' 700"
+    android:gravity="center"
+    android:paddingHorizontal="14dp"
+    android:singleLine="true"
+    android:textSize="12.5sp" />
