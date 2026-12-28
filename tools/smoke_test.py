@@ -176,7 +176,7 @@ def main(apk):
     assert 'content-desc="Delete song"' in screen(), "the song's tooltip didn't open"
     tap("Edit song")
     time.sleep(1)
-    assert 'text="Genre"' in screen(), "the pencil didn't open the song's name and tags"
+    assert 'text="Artist"' in screen() and 'text="Genre"' in screen(), "the pencil didn't open the song's details"
     shot("10c-edit-song")
     shell("input keyevent KEYCODE_BACK")
     hold("testsong")
@@ -221,6 +221,35 @@ def main(apk):
     shot("12c-artist-open")
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
+
+    # Name one song's artist, then add another from the artist's page.
+    tap("Unknown artist")
+    hold("testsong")
+    tap("Edit song")
+    time.sleep(1)
+    tap("Artist")
+    tap("Artist name")
+    shell("input text Zed")
+    tap("(?:Save|SAVE)")
+    time.sleep(2)
+    shell("input keyevent KEYCODE_BACK")  # the edit sheet
+    time.sleep(1)
+    shell("input keyevent KEYCODE_BACK")  # Unknown artist
+    time.sleep(1)
+    tap("Zed")
+    tap("Add songs to this artist")
+    time.sleep(1)
+    tap("othersong")
+    time.sleep(1)
+    assert 'text="✓"' in screen(), "the added song was not ticked"
+    shot("12d-add-to-artist")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    assert 'text="2 songs' in screen(), "the song was not added to the artist"
+    shot("12e-artist-added")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+
     tap("Playlists")
     time.sleep(1)
     pc_control_check.check(adb, shell, tap, shot, wait_for, screen, PACKAGE, lambda: len(shell(f"ls {MUSIC}").split()))

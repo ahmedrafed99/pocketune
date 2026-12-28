@@ -5,7 +5,7 @@ import app.pocketune.library.Library
 import app.pocketune.library.Tag
 import app.pocketune.library.tagged
 
-/** A song's name and tags, each set by tapping it. */
+/** A song's name, artist and tags, each set by tapping it. */
 fun showEditSheet(activity: Activity, file: String) {
     val track = Library.find(file) ?: return
     val sheet = Sheet(activity, "Edit song", details(track))
@@ -13,6 +13,7 @@ fun showEditSheet(activity: Activity, file: String) {
     fun fill() {
         sheet.body.removeAllViews()
         val song = Library.find(file) ?: return
+        sheet.subtitle = details(song)
         fun row(title: String, value: String, edit: () -> Unit) {
             val row = sheet.context.inflateRow(sheet.body)
             sheet.body.addView(row)
@@ -22,6 +23,12 @@ fun showEditSheet(activity: Activity, file: String) {
         row("Name", song.title) {
             askName(activity, "Rename song", song.title, "Song name") {
                 Library.update(song.copy(title = it))
+                fill()
+            }
+        }
+        row("Artist", song.artist.ifEmpty { "Not set" }) {
+            askName(activity, "Artist", song.artist, "Artist name", allowEmpty = true) {
+                Library.update(song.copy(artist = it))
                 fill()
             }
         }

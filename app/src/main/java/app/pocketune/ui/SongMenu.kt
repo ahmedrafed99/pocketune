@@ -9,7 +9,6 @@ import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.widget.PopupWindow
 import android.widget.ScrollView
-import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.library.Library
 import app.pocketune.library.Playlists
@@ -17,7 +16,6 @@ import app.pocketune.library.deleteSong
 
 /** How many lines of playlists show before they scroll. */
 private const val SHOWN = 5
-private const val LINE_DP = 44
 
 /**
  * The tooltip for one song: edit it, choose its playlists, or delete it.
@@ -92,7 +90,7 @@ class SongMenu(
             // Playlists made elsewhere while open go on top.
             order.addAll(0, Playlists.all.map { it.id }.filter { it !in order })
             lines.removeAllViews()
-            line("New playlist", "+", R.drawable.tick_off) {
+            lines.addTickLine("New playlist", ticked = false, mark = "+") {
                 askName(activity, "New playlist") { name ->
                     val id = Playlists.create(name).id
                     order.add(0, id)
@@ -100,34 +98,16 @@ class SongMenu(
                 }
             }
             order.mapNotNull { Playlists.find(it) }.forEach { list ->
-                val inside = file in list.files
-                line(list.name, if (inside) "✓" else "", if (inside) R.drawable.tick_on else R.drawable.tick_off, inside) {
-                    Playlists.toggle(list.id, file)
-                }
+                lines.addTickLine(list.name, file in list.files) { Playlists.toggle(list.id, file) }
             }
             scroll.layoutParams = scroll.layoutParams.also {
-                it.height = activity.dp(LINE_DP) * lines.childCount.coerceAtMost(SHOWN)
+                it.height = tickLineHeight(lines) * lines.childCount.coerceAtMost(SHOWN)
             }
         }
         if (popup.isShowing) {
             val (x, y) = place()
             popup.update(x, y, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
-    }
-
-    private fun line(name: String, mark: String, circle: Int, inside: Boolean = false, action: () -> Unit) {
-        val line = LayoutInflater.from(activity).inflate(R.layout.check_line, lines, false)
-        line.findViewById<TextView>(R.id.line_tick).apply {
-            text = mark
-            setTextColor(context.getColor(if (inside) R.color.on_accent else R.color.mute))
-            setBackgroundResource(circle)
-        }
-        line.findViewById<TextView>(R.id.line_name).apply {
-            text = name
-            setTextColor(context.getColor(if (inside) R.color.accent else R.color.text))
-        }
-        line.setOnClickListener { action() }
-        lines.addView(line, ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(LINE_DP))
     }
 
     private fun click(id: Int, action: () -> Unit) = view.findViewById<View>(id).setOnClickListener { action() }

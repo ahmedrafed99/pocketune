@@ -9,6 +9,7 @@ import android.widget.TextView
 import app.pocketune.R
 import app.pocketune.download.DownloadService
 import app.pocketune.download.Job
+import app.pocketune.library.Artist
 import app.pocketune.library.Artists
 import app.pocketune.library.Group
 import app.pocketune.library.PlayCounts
@@ -17,6 +18,7 @@ import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
 import app.pocketune.library.Tags
 import app.pocketune.library.Track
+import app.pocketune.library.UNKNOWN_ARTIST
 import app.pocketune.player.PlayerService
 import app.pocketune.util.Prefs
 
@@ -42,6 +44,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         Tab.entries.forEach { tab -> click(tab.view) { showTab(tab) } }
         click(R.id.back_button) { openGroup("") }
         click(R.id.search_button) { toggleSearch() }
+        click(R.id.add_songs_button) { openArtist()?.let { showArtistSongsSheet(activity, it) } }
         click(R.id.play_all) { playAll(shuffled = false) }
         click(R.id.shuffle_all) { playAll(shuffled = true) }
         list.setOnItemClickListener { _, _, position, _ -> tap(adapter.getItem(position)) }
@@ -65,6 +68,7 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         }
         view<View>(R.id.add_button).visibility = shownIf(open == null)
         view<View>(R.id.back_button).visibility = shownIf(open != null)
+        view<View>(R.id.add_songs_button).visibility = shownIf(openArtist() != null)
         view<View>(R.id.sync_button).visibility = shownIf(SyncedLinks.all.isNotEmpty() && open == null)
         view<View>(R.id.tabs).visibility = shownIf(open == null)
         Tab.entries.forEach { mark(it.view, it == tab) }
@@ -116,6 +120,9 @@ class LibraryScreen(private val activity: Activity, private val onPlay: () -> Un
         refresh()
         list.setSelection(0)
     }
+
+    /** The open artist that songs can be added to: "Unknown artist" is not one. */
+    private fun openArtist() = (adapter.open as? Artist)?.takeIf { it.name != UNKNOWN_ARTIST }
 
     /** Counts a play of the open playlist (artists and tags aren't counted). */
     private fun countOpenPlaylist() = (adapter.open as? Playlist)?.let { PlayCounts.played(it) }

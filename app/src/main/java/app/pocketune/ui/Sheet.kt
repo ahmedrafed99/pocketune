@@ -18,12 +18,19 @@ class Sheet(activity: Activity, title: String, subtitle: String = "") {
     val context get() = dialog.context
     val body: LinearLayout = root.findViewById(R.id.sheet_body)
 
+    /** The small line under the title; hidden while empty. */
+    var subtitle: String = subtitle
+        set(value) {
+            field = value
+            root.findViewById<TextView>(R.id.sheet_subtitle).apply {
+                text = value
+                visibility = if (value.isEmpty()) View.GONE else View.VISIBLE
+            }
+        }
+
     init {
         root.findViewById<TextView>(R.id.sheet_title).text = title
-        root.findViewById<TextView>(R.id.sheet_subtitle).apply {
-            text = subtitle
-            visibility = if (subtitle.isEmpty()) View.GONE else View.VISIBLE
-        }
+        this.subtitle = subtitle
         dialog.setContentView(root)
     }
 
