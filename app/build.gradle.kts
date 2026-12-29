@@ -18,6 +18,7 @@ android {
         versionCode = buildNumber
         versionName = "1.$buildNumber"
         buildConfigField("String", "REPO", "\"$repo\"")
+        manifestPlaceholders["appName"] = "Pocketune"
         // Phones are arm64; the emulator test passes -Pabi=x86_64.
         ndk { abiFilters += (project.findProperty("abi") as String?) ?: "arm64-v8a" }
     }
@@ -33,6 +34,11 @@ android {
         }
     }
     buildTypes {
+        // For development (tools/dev.py): installs beside the real app, leaving its songs alone.
+        debug {
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appName"] = "Pocketune Dev"
+        }
         release {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs["debug"]
             isMinifyEnabled = true // drops unused code, which makes the app smaller

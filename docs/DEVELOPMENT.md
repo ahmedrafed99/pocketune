@@ -37,6 +37,50 @@ To run the end-to-end test you also need `ffmpeg`, Python 3 and a running emulat
 python tools/smoke_test.py app/build/outputs/apk/release/app-release.apk
 ```
 
+## Developing on your phone
+
+Try changes on a real phone, without an emulator or a release. `tools/dev.py` builds the app, installs it as
+**Pocketune Dev** and opens it. It sits beside the released app with its own songs (empty at first, so add one or two
+to test with), and never updates itself.
+
+You need Python 3, the Android SDK and a JDK (see [Building locally](#building-locally-optional)).
+
+### One-time setup
+
+1. Put the phone and the computer on the same network. The computer's own hotspot works.
+2. On the phone, unlock Developer options (**Settings → About phone**, tap **Build number** 7 times), then turn on
+   **Developer options → Wireless debugging**.
+3. Create `.env` at the repository root (it is git-ignored):
+
+   ```
+   PAIR_ADDRESS=
+   PAIR_CODE=
+   PHONE_ADDRESS=
+   ```
+
+4. Fill it in from the Wireless debugging screen:
+
+   | Line | Where it is on the phone |
+   |---|---|
+   | `PAIR_ADDRESS`, `PAIR_CODE` | **Pair device with pairing code**: the IPv4 address with its port, and the 6 digits. Keep it open until paired |
+   | `PHONE_ADDRESS` | **IP address & Port** on the main screen. Its port differs from the pairing one |
+
+   `PHONE_ADDRESS` can stay empty if the network lets adb find the phone by itself (mDNS). A computer's hotspot may not.
+
+### After each change
+
+```bash
+python tools/dev.py
+```
+
+### If it fails
+
+| What you see | What to do |
+|---|---|
+| `No single phone found` | Check Wireless debugging is on. Its port changes when it is turned off and on: update `PHONE_ADDRESS` |
+| `Can't reach PAIR_ADDRESS` | Keep the pairing popup open and copy its values again. Check both are on the same network: a phone on the computer's Windows hotspot normally has an address starting `192.168.137.` |
+| The network won't connect them | Use a cable: turn on **USB debugging**, plug the phone in, tap **Allow** and run the script again |
+
 ## Where things are
 
 Sources are in `app/src/main/java/app/pocketune/`.
@@ -44,7 +88,7 @@ Sources are in `app/src/main/java/app/pocketune/`.
 | Folder | What it holds |
 |---|---|
 | `download/` | yt-dlp setup and self-update, the download queue and its background service |
-| `library/` | Saved songs, file import, cover pictures, the user's playlists (`Playlists`), synced online links (`SyncedLinks`) and trimming |
+| `library/` | Saved songs, file import, cover pictures, the user's playlists (`Playlists`), and trimming |
 | `remote/` | PC control: a small MCP server, its tools, and the confirmations asked on the phone |
 | `player/` | Playback (Media3 ExoPlayer), notification and lock screen controls, bass and reverb processing |
 | `effects/` | Effect presets |
@@ -59,7 +103,7 @@ Things to know before changing code:
 
 - **The app ID is `app.pocketune`.** Changing it makes Android treat the result as a different app.
 - **Saved data must stay readable.** Users update in place, so a new version has to load what older ones saved
-  (`library.json` and the settings in `util/Prefs.kt`; synced links are saved under the older key `playlists`).
+  (`library.json` and the settings in `util/Prefs.kt`).
 - **File names identify songs.** Downloads are named `site-id.ext`, which is how songs already saved are skipped.
 - **Use the player from the main thread only.**
 - **The end-to-end test taps the screen by text and description.** If you rename or move a button, update

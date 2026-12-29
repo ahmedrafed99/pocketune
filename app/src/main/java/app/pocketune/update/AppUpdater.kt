@@ -18,6 +18,7 @@ data class Release(val version: Int, val apkUrl: String, val size: Long)
 object AppUpdater {
     /** The newer release, or null if this is the latest. */
     fun check(): Release? {
+        if (BuildConfig.DEBUG) return null // releases are a different app from the dev build
         val json = JSONObject(
             open("https://api.github.com/repos/${BuildConfig.REPO}/releases/latest")
                 .inputStream.bufferedReader().use { it.readText() }

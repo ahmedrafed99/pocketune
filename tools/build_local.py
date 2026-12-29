@@ -28,13 +28,16 @@ def gradle():
     return launcher
 
 
+def sdk():
+    return Path(os.environ.get("ANDROID_HOME") or Path.home() / "AppData/Local/Android/Sdk")
+
+
 def main(args):
     env = dict(os.environ)
-    sdk = Path(env.get("ANDROID_HOME") or Path.home() / "AppData/Local/Android/Sdk")
-    env["ANDROID_HOME"] = str(sdk)
+    env["ANDROID_HOME"] = str(sdk())
     if "JAVA_HOME" not in env:
         java = "java.exe" if os.name == "nt" else "java"
-        found = next((path for path in (sdk / "jdk").rglob(java) if path.parent.name == "bin"), None)
+        found = next((path for path in (sdk() / "jdk").rglob(java) if path.parent.name == "bin"), None)
         if found:
             env["JAVA_HOME"] = str(found.parent.parent)
     return subprocess.run([str(gradle()), *(args or ["assembleRelease", "-Pabi=x86_64"])], cwd=ROOT, env=env).returncode
