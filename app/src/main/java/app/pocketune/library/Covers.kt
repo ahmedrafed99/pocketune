@@ -34,13 +34,22 @@ object Covers {
         } finally {
             connection.disconnect()
         }
+        store(track, image)
+    }.getOrDefault(false)
+
+    /** The same, for a picture found inside an imported file. */
+    fun save(track: Track, picture: ByteArray): Boolean = runCatching {
+        store(track, BitmapFactory.decodeByteArray(picture, 0, picture.size) ?: return false)
+    }.getOrDefault(false)
+
+    private fun store(track: Track, image: Bitmap): Boolean {
         val side = minOf(image.width, image.height)
         val square = Bitmap.createBitmap(image, (image.width - side) / 2, (image.height - side) / 2, side, side)
         val scaled = if (side > SIZE) Bitmap.createScaledBitmap(square, SIZE, SIZE, true) else square
         val temp = File(fileOf(track).path + ".tmp")
         temp.outputStream().use { scaled.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        temp.renameTo(fileOf(track))
-    }.getOrDefault(false)
+        return temp.renameTo(fileOf(track))
+    }
 
     /** Deletes the picture once no remaining song uses it. */
     fun forget(track: Track, remaining: List<Track>) {

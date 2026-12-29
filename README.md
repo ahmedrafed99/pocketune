@@ -10,6 +10,10 @@ download `pocketune.apk` and open it.
 
 ## Use
 - **Add a song:** share a video to Pocketune, or copy its link and tap **+**.
+- **Part of a video:** tap **+** and give the start and end times, such as 12:30 and 14:30. Only that part is kept.
+  Or tap **Preview and choose the part** to listen first and set the start and end by ear.
+  The whole audio is downloaded first, then cut.
+- **Files on the phone:** tap **+**, then **Import files from this phone**. Videos are kept as sound only.
 - **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
 - **Playlists:** make your own on the **Playlists** tab. Long-press a song for a tooltip: rename it, move it (playlists or artist), or delete it.
 - **Song page:** tap a song to play it and open its page. Tap a tag there to set it, or the pencil to change anything else.

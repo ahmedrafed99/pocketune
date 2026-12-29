@@ -8,11 +8,15 @@ import java.io.File
 object Trimmer {
     /** Returns the new song; the original is untouched. */
     fun cut(track: Track): Track {
-        val source = Library.fileOf(track)
-        val name = "${source.nameWithoutExtension.substringBefore("-cut")}-cut${System.currentTimeMillis()}"
-        val endUs = if (track.endMs > 0) track.endMs * 1000 else Long.MAX_VALUE
-        val file = Remux.audio(source, name, track.startMs * 1000, endUs)
+        val file = cut(Library.fileOf(track), track.startMs, track.endMs)
         return track.copy(file = file.name, durationMs = lengthOf(file), startMs = 0, endMs = 0)
+    }
+
+    /** Writes that part of [source] to a new file next to it. An [endMs] of 0 means "to the end". */
+    fun cut(source: File, startMs: Long, endMs: Long): File {
+        val name = "${source.nameWithoutExtension.substringBefore("-cut")}-cut${System.currentTimeMillis()}"
+        val endUs = if (endMs > 0) endMs * 1000 else Long.MAX_VALUE
+        return Remux.audio(source, name, startMs * 1000, endUs)
     }
 
     /** Also used for downloads from sites that don't say how long a song is. */

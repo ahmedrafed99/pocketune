@@ -5,8 +5,9 @@ import app.pocketune.util.Prefs
 import app.pocketune.util.Signal
 
 data class Job(
+    /** A [Link.key]: the link, plus which part of it if not all. */
     val url: String,
-    val title: String = url,
+    val title: String = Link.parse(url).url,
     val progress: Int = 0,
     val status: String = "Waiting…",
     val error: String? = null,

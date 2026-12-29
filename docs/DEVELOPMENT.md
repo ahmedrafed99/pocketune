@@ -44,11 +44,11 @@ Sources are in `app/src/main/java/app/pocketune/`.
 | Folder | What it holds |
 |---|---|
 | `download/` | yt-dlp setup and self-update, the download queue and its background service |
-| `library/` | Saved songs, cover pictures, the user's playlists (`Playlists`), synced online links (`SyncedLinks`) and trimming |
+| `library/` | Saved songs, file import, cover pictures, the user's playlists (`Playlists`), synced online links (`SyncedLinks`) and trimming |
 | `remote/` | PC control: a small MCP server, its tools, and the confirmations asked on the phone |
 | `player/` | Playback (Media3 ExoPlayer), notification and lock screen controls, bass and reverb processing |
 | `effects/` | Effect presets |
-| `media/` | Copying audio between files without re-encoding |
+| `media/` | Copying audio between files without re-encoding, such as out of a video |
 | `ui/` | The single activity and its screens |
 | `update/` | Fetching and installing new app versions |
 | `util/` | Saved settings, notifications, change signals |

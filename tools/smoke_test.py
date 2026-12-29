@@ -101,6 +101,63 @@ def serve(folder):
     return server.server_address[1]
 
 
+def clip_and_import(url, folder):
+    """The + sheet: part of a video we already have, then a file from the phone."""
+    def files():
+        return shell(f"ls {MUSIC}").split()
+
+    shell(f"am force-stop {PACKAGE}")
+    shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
+    tap("Songs")
+    before = len(files())
+    tap("Add a song")
+    for field, value in (("https://…", url), ("From \\(start\\)", "0:30"), ("To \\(end\\)", "1:15")):
+        tap(field)
+        shell(f"input text '{value}'")
+        time.sleep(1)
+    shot("18-clip")
+    tap("Download")
+    wait_for("clip saved", lambda: len(files()) == before + 1, 120)
+    wait_for("clip's own length", lambda: 'text="0:45"' in screen(), 30)
+    shot("19-clipped")
+
+    # Preview before downloading: set the end by ear, then take that part.
+    tap("Add a song")
+    tap("https://…")
+    shell(f"input text '{url}'")
+    time.sleep(1)
+    tap("Preview and choose the part")
+    wait_for("preview loaded", lambda: 'text="End 3:00"' in screen(), 90)
+    tap("\\+10s")
+    tap("End here")
+    wait_for("end set from the player", lambda: 'text="End 3:00"' not in screen(), 10)
+    tap("\\+1s", last=True)  # the end's, which plays its last seconds
+    tap("▶ Play my part")
+    time.sleep(2)
+    shot("19b-preview")
+    length = re.search(r'text="Download (\d+:\d\d) of it"', screen())[1]
+    tap("Download .* of it")
+    wait_for("previewed part saved", lambda: len(files()) == before + 2, 120)
+    wait_for("its length matches the preview", lambda: f'text="{length}"' in screen(), 30)
+
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=880", "-t", "20",
+         "-metadata", "title=Imported tune", "-metadata", "artist=Zed", "-c:a", "aac", f"{folder}/importme.m4a"],
+        check=True,
+    )
+    adb("push", f"{folder}/importme.m4a", "/sdcard/Download/importme.m4a")
+    for attempt in ("first", "again"):
+        tap("Add a song")
+        tap("Import files from this phone")
+        tap("Show roots")  # "Recent" may not have indexed the new file yet
+        tap("Downloads", last=True)
+        tap("importme(\\.m4a)?")
+        wait_for(f"imported file listed ({attempt})", lambda: 'text="Imported tune"' in screen(), 30)
+        time.sleep(3)
+        assert len(files()) == before + 3, f"expected one imported song ({attempt}): {files()}"
+    shot("20-imported")
+
+
 def main(apk):
     folder = tempfile.mkdtemp()
     subprocess.run(
@@ -284,7 +341,8 @@ def main(apk):
     tap("Playlists")
     time.sleep(1)
     pc_control_check.check(adb, shell, tap, shot, wait_for, screen, PACKAGE, lambda: len(shell(f"ls {MUSIC}").split()))
-    print(f"APK size: {Path(apk).stat().st_size / 1e6:.1f} MB")
+    clip_and_import(url, folder)
+    print(f"APK size:{Path(apk).stat().st_size / 1e6:.1f} MB")
     print("PASSED: downloaded, kept audio only, played, kept playing in the background")
 
 

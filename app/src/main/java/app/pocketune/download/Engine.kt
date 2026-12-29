@@ -2,6 +2,7 @@ package app.pocketune.download
 
 import android.content.Context
 import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
 import app.pocketune.util.Prefs
 
 /** Setup and self-update of yt-dlp. Sites change often, so it must stay current. */
@@ -19,6 +20,9 @@ object Engine {
         Prefs.engineCheckedAt = System.currentTimeMillis()
         return status == YoutubeDL.UpdateStatus.DONE
     }
+
+    /** Which of a link's audio streams to take, so a preview sounds like what gets saved. */
+    fun preferOpus(request: YoutubeDLRequest) = request.addOption("-S", "acodec:opus,abr,+res")
 
     fun updateIfStale(context: Context) {
         if (System.currentTimeMillis() - Prefs.engineCheckedAt > WEEK_MS) runCatching { update(context) }

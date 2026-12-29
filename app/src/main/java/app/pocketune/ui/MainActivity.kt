@@ -5,13 +5,14 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.util.Patterns
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Toast
 import app.pocketune.R
+import app.pocketune.download.Clip
 import app.pocketune.download.DownloadQueue
 import app.pocketune.download.DownloadService
+import app.pocketune.download.Link
 import app.pocketune.library.Library
 import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
@@ -29,6 +30,10 @@ class MainActivity : Activity() {
     private lateinit var claude: PresenceOverlay
     private lateinit var stage: StageDirector
     private val maintenance = Maintenance(this)
+    private val imports = FileImport(this) {
+        playing.open(false)
+        library.showSongs()
+    }
     private val prompt = ConfirmationPrompt(this)
     private val ask: () -> Unit = { prompt.show() }
 
@@ -57,7 +62,7 @@ class MainActivity : Activity() {
         claude = PresenceOverlay(this)
         stage = StageDirector(this)
 
-        click(R.id.add_button) { showAddSheet(this, ::addLink) }
+        click(R.id.add_button) { showAddSheet(this, ::addLink, imports::pick) }
         click(R.id.menu_button) { showSettingsSheet(this, maintenance) }
         click(R.id.sync_button) {
             SyncedLinks.all.forEach { DownloadService.add(this, it.url) }
@@ -108,6 +113,9 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Java")
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) = imports.picked(request, result, data)
+
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         // Leave without destroying, so music and downloads carry on.
         if (!playing.back() && !library.back()) moveTaskToBack(true)
@@ -117,18 +125,11 @@ class MainActivity : Activity() {
         if (intent.action == Intent.ACTION_SEND) addLink(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
     }
 
-    /** Shared text often has a title around the link, so pick the link out. */
-    private fun addLink(text: String): Boolean {
-        val matcher = Patterns.WEB_URL.matcher(text)
-        var url: String? = null
-        while (url == null && matcher.find()) matcher.group().takeIf { it.startsWith("http") }?.let { url = it }
-        val found = url ?: run {
-            Toast.makeText(this, "Paste a link first", Toast.LENGTH_SHORT).show()
-            return false
-        }
+    private fun addLink(text: String, clip: Clip? = null): Boolean {
+        val found = linkIn(this, text, part = clip != null) ?: return false
         playing.open(false)
         library.showSongs()
-        DownloadService.add(this, found)
+        DownloadService.add(this, Link(found, clip).key)
         return true
     }
 

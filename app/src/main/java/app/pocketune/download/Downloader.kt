@@ -10,11 +10,13 @@ import app.pocketune.library.Playlists
 import app.pocketune.library.SyncedLinks
 import app.pocketune.library.Track
 import app.pocketune.library.Trimmer
+import app.pocketune.media.AudioOnly
 import app.pocketune.util.Prefs
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 
-/** Downloads one link (a song or a playlist) into the library. */
+/** Downloads one link (a song, part of one, or a playlist) into the library. */
 object Downloader {
     private const val NAME = "@NAME@"
     private const val DONE = "@DONE@"
@@ -37,15 +39,17 @@ object Downloader {
 
     /** Returns how many songs were added. Songs already in the library are skipped. */
     fun download(context: Context, url: String, onUpdate: () -> Unit): Int {
+        val link = Link.parse(url)
         val partial = partialOf(url).apply { mkdirs() }
         val deleted = if (SyncedLinks.isPlaylist(url)) Prefs.deletedSongs else emptySet()
-        val have = Library.tracks.map { Library.sourceOf(it) } + deleted
+        // Another part of a video we have is a new song, so a clip is never skipped.
+        val have = if (link.clip != null) emptyList() else Library.tracks.map { Library.sourceOf(it) } + deleted
         val archive = File(partial, "have.txt").apply { writeText(have.joinToString("") { "$it\n" }) }
         var added = 0
-        val request = YoutubeDLRequest(url)
+        var cutFailed: Throwable? = null
+        val request = Engine.preferOpus(YoutubeDLRequest(link.url))
             // Best audio stream as published (no re-encoding). "b" only if there is no audio-only one.
             .addOption("-f", "ba/b")
-            .addOption("-S", "acodec:opus,abr,+res")
             .addOption("-o", "${partial.path}/%(extractor)s-%(id).80B.%(ext)s")
             .addOption("--no-playlist")
             .addOption("--download-archive", archive.path)
@@ -65,7 +69,9 @@ object Downloader {
                 val changed = when {
                     line.startsWith(NAME) -> starting(url, JSONObject(line.removePrefix(NAME)))
                     line.startsWith(DONE) -> {
-                        if (keep(url, JSONObject(line.removePrefix(DONE)))) added++
+                        val info = JSONObject(line.removePrefix(DONE))
+                        runCatching { if (keep(url, link.clip, info)) added++ }
+                            .onFailure { if (link.clip != null) cutFailed = it else throw it }
                         false
                     }
                     percent >= 0 -> DownloadQueue.update(url) {
@@ -76,6 +82,8 @@ object Downloader {
                 if (changed) onUpdate()
             }.onFailure { Log.e("Downloader", "bad output: $line", it) }
         }
+        // The whole download is kept for a retry.
+        cutFailed?.let { throw IOException("ERROR: Couldn't cut that part. Are the times within the video?", it) }
         partial.deleteRecursively()
         return added
     }
@@ -91,16 +99,19 @@ object Downloader {
         }
     }
 
-    private fun keep(url: String, info: JSONObject): Boolean {
+    private fun keep(url: String, clip: Clip?, info: JSONObject): Boolean {
         fun text(key: String) = if (info.isNull(key)) "" else info.optString(key)
-        val audio = AudioOnly.from(File(info.getString("filepath")))
+        val whole = AudioOnly.from(File(info.getString("filepath")))
+        // Cut before moving, so a whole copy already in the library is left alone.
+        val audio = if (clip == null) whole else Trimmer.cut(whole, clip.startMs, clip.endMs)
         val target = File(Library.musicDir, audio.name)
         if (!audio.renameTo(target)) return false
         val track = Track(
             file = target.name,
             title = text("title").ifEmpty { target.nameWithoutExtension },
             artist = text("artist").ifEmpty { text("uploader").removeSuffix(" - Topic") },
-            durationMs = (info.optDouble("duration", 0.0) * 1000).toLong().takeIf { it > 0 } ?: Trimmer.lengthOf(target),
+            durationMs = (info.optDouble("duration", 0.0) * 1000).toLong().takeIf { it > 0 && clip == null }
+                ?: Trimmer.lengthOf(target),
         )
         text("thumbnail").takeIf { it.isNotEmpty() }?.let { Covers.save(track, it) }
         Library.add(track)
