@@ -15,7 +15,6 @@ import app.pocketune.download.DownloadService
 import app.pocketune.download.Link
 import app.pocketune.library.Library
 import app.pocketune.library.Playlists
-import app.pocketune.library.SyncedLinks
 import app.pocketune.player.Player
 import app.pocketune.remote.Confirmations
 import app.pocketune.remote.Presence
@@ -43,7 +42,7 @@ class MainActivity : Activity() {
         library.refresh()
         playing.refresh()
     }
-    private val changes = listOf(Library.changed, Playlists.changed, SyncedLinks.changed, DownloadQueue.changed, Player.changed)
+    private val changes = listOf(Library.changed, Playlists.changed, DownloadQueue.changed, Player.changed)
     private val ticker = object : Runnable {
         override fun run() {
             if (Player.playing) playing.tick()
@@ -64,10 +63,6 @@ class MainActivity : Activity() {
 
         click(R.id.add_button) { showAddSheet(this, ::addLink, imports::pick) }
         click(R.id.menu_button) { showSettingsSheet(this, maintenance) }
-        click(R.id.sync_button) {
-            SyncedLinks.all.forEach { DownloadService.add(this, it.url) }
-            Toast.makeText(this, "Checking your playlists…", Toast.LENGTH_SHORT).show()
-        }
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
         if (state == null) handleShare(intent)

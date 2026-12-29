@@ -1,0 +1,44 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>html,body,#video{margin:0;width:100%;height:100%;background:#000;border:0}</style>
+<div id="video"></div>
+<script>
+// Reports to the app through `bridge`, and takes play, seek and pause calls from it.
+let player, stopAt = Infinity;
+
+function onYouTubeIframeAPIReady() {
+  player = new YT.Player("video", {
+    videoId: "%VIDEO%",
+    // The app has its own time bar, so YouTube's is left out.
+    playerVars: {playsinline: 1, rel: 0, controls: 0},
+    events: {onReady: () => setInterval(report, 100), onError: () => bridge.failed()},
+  });
+}
+
+function report() {
+  const at = player.getCurrentTime() || 0;
+  if (at >= stopAt) { stopAt = Infinity; player.pauseVideo(); }
+  const state = player.getPlayerState();
+  bridge.state(at, player.getDuration() || 0, state === YT.PlayerState.PLAYING || state === YT.PlayerState.BUFFERING,
+    player.getVideoData().title || "");
+}
+
+function playPart(from, to) {
+  if (!player) return;
+  stopAt = to < 0 ? Infinity : to;
+  player.seekTo(from, true);
+  player.playVideo();
+}
+
+function seek(to) {
+  if (!player) return;
+  stopAt = Infinity;
+  player.seekTo(to, true);
+}
+
+function pause() {
+  if (player) player.pauseVideo();
+}
+</script>
+<script src="https://www.youtube.com/iframe_api" onerror="bridge.failed()"></script>

@@ -19,7 +19,6 @@ object Prefs {
         set(value) = store.edit().putStringSet("pending", value).apply()
     /** JSON of how often each song and playlist was played. */
     var playCounts by StringPref("playCounts")
-    var syncedLinks by StringPref("playlists")
     var playlists by StringPref("userPlaylists")
     /** The playlist or artist being played; empty for the whole library. */
     var queue by StringPref("queue")
@@ -28,10 +27,15 @@ object Prefs {
     /** Which [app.pocketune.ui.Tab] is showing. */
     var tab by IntPref("tab")
     var wifiOnly by BoolPref("wifiOnly", default = true)
-    /** Songs the user deleted, so syncing a playlist doesn't bring them back. */
+    /** Songs the user deleted, so downloading a playlist again doesn't bring them back. */
     var deletedSongs: Set<String>
         get() = store.getStringSet("deleted", emptySet())!!.toSet()
         set(value) = store.edit().putStringSet("deleted", value).apply()
+
+    /** Playlist songs found to be gone, so checking a playlist doesn't offer them. */
+    var unavailableSongs: Set<String>
+        get() = store.getStringSet("unavailable", emptySet())!!.toSet()
+        set(value) = store.edit().putStringSet("unavailable", value).apply()
     var remoteOn by BoolPref("remoteOn")
     var remoteToken by StringPref("remoteToken")
     var remotePort by IntPref("remotePort")

@@ -1,7 +1,6 @@
 package app.pocketune.ui
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -12,8 +11,6 @@ import app.pocketune.R
 import app.pocketune.download.DownloadService
 import app.pocketune.library.Covers
 import app.pocketune.library.Library
-import app.pocketune.library.SyncedLink
-import app.pocketune.library.SyncedLinks
 import app.pocketune.remote.RemoteAccess
 import app.pocketune.util.Prefs
 import java.util.Locale
@@ -23,13 +20,6 @@ fun showSettingsSheet(activity: Activity, maintenance: Maintenance) {
     val sheet = Sheet(activity, "Settings")
 
     sheet.section("Downloads")
-    val synced = SyncedLinks.all.size
-    sheet.setting(
-        R.drawable.ic_playlist, "Synced links", counted(synced, "playlist"), "›",
-    ) {
-        sheet.dismiss()
-        showSyncedLinks(activity)
-    }
     val wifi = sheet.setting(R.drawable.ic_wifi, "Wi-Fi only", "")
     val toggle = wifi.switch()
     toggle.isChecked = Prefs.wifiOnly
@@ -87,20 +77,3 @@ fun View.note(text: String) = findViewById<TextView>(R.id.setting_note).run {
 
 /** Shows the line's on/off switch. */
 fun View.switch(): Switch = findViewById<Switch>(R.id.setting_switch).also { it.visibility = View.VISIBLE }
-
-private fun showSyncedLinks(activity: Activity) {
-    val saved = SyncedLinks.all
-    val dialog = AlertDialog.Builder(activity).setTitle("Synced links").setNegativeButton("Close", null)
-    if (saved.isEmpty()) dialog.setMessage("Paste a playlist link and it will appear here.")
-    else dialog.setItems(saved.map { it.name }.toTypedArray()) { _, index -> stopSyncing(activity, saved[index]) }
-    dialog.show()
-}
-
-private fun stopSyncing(activity: Activity, link: SyncedLink) {
-    AlertDialog.Builder(activity)
-        .setTitle(link.name)
-        .setMessage("Stop syncing this playlist? Its songs stay on your phone.")
-        .setPositiveButton("Stop syncing") { _, _ -> SyncedLinks.forget(link.url) }
-        .setNegativeButton("Cancel", null)
-        .show()
-}

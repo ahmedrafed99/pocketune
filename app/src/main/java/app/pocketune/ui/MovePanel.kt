@@ -7,6 +7,7 @@ import android.widget.ScrollView
 import app.pocketune.R
 import app.pocketune.library.Artists
 import app.pocketune.library.Library
+import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.artistKey
 
@@ -34,10 +35,13 @@ class MovePanel(
     )
     private var destination = Destination.PLAYLISTS
 
-    // Both fixed when opened, so lines don't jump or vanish when ticked.
-    /** The song's own playlists first. */
-    private val playlists = Playlists.all.sortedByDescending { file in it.files }.map { it.id }.toMutableList()
+    // All fixed when opened, so lines don't jump or vanish when ticked.
+    private val playlists = Playlists.all.map { it.id }.toMutableList()
     private val artists = Artists.names.toMutableList()
+
+    /** What the song already belongs to is listed at the very top. */
+    private val ownPlaylists = Playlists.all.filter { file in it.files }.map { it.id }.toSet()
+    private val ownArtist = artistKey(Library.find(file)?.artist.orEmpty())
 
     init {
         segments.forEach { (segment, view) -> view.setOnClickListener { show(segment) } }
@@ -66,6 +70,9 @@ class MovePanel(
     private fun fillPlaylists() {
         // Playlists made elsewhere while open go on top.
         playlists.addAll(0, Playlists.all.map { it.id }.filter { it !in playlists })
+        val (own, others) = playlists.mapNotNull { Playlists.find(it) }.partition { it.id in ownPlaylists }
+        fun line(list: Playlist) = lines.addTickLine(list.name, file in list.files) { Playlists.toggle(list.id, file) }
+        own.forEach(::line)
         lines.addTickLine("New playlist", ticked = false, mark = "+") {
             askName(activity, "New playlist") { name ->
                 val id = Playlists.create(name).id
@@ -73,22 +80,23 @@ class MovePanel(
                 Playlists.toggle(id, file)
             }
         }
-        playlists.mapNotNull { Playlists.find(it) }.forEach { list ->
-            lines.addTickLine(list.name, file in list.files) { Playlists.toggle(list.id, file) }
-        }
+        others.forEach(::line)
     }
 
     /** Tapping the [current] artist clears it. */
     private fun fillArtists(current: String) {
         val known = artists.map(::artistKey).toSet()
         artists.addAll(0, Artists.names.filter { artistKey(it) !in known })
-        lines.addTickLine("New artist", ticked = false, mark = "+") {
-            askName(activity, "New artist", hint = "Artist name") { setArtist(it) }
-        }
-        artists.forEach { name ->
+        val (own, others) = artists.partition { artistKey(it) == ownArtist }
+        fun line(name: String) {
             val ticked = artistKey(name) == artistKey(current)
             lines.addTickLine(name, ticked) { setArtist(if (ticked) "" else name) }
         }
+        own.forEach(::line)
+        lines.addTickLine("New artist", ticked = false, mark = "+") {
+            askName(activity, "New artist", hint = "Artist name") { setArtist(it) }
+        }
+        others.forEach(::line)
     }
 
     private fun setArtist(artist: String) {

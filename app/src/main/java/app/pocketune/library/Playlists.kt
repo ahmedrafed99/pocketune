@@ -5,7 +5,7 @@ import app.pocketune.util.Signal
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** [link] is set when the playlist is filled by a synced online playlist. */
+/** [link] is set when the playlist was downloaded from an online one. */
 data class Playlist(
     override val id: String,
     override val name: String,

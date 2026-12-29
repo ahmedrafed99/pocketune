@@ -68,7 +68,7 @@ class PresenceOverlay(private val activity: Activity) {
         if (!full) {
             // As near the middle as the title and the top buttons allow.
             val title = heading.left + heading.paddingStart + heading.paint.measureText(heading.text.toString()).toInt()
-            val buttons = listOf(R.id.sync_button, R.id.search_button, R.id.add_button, R.id.add_songs_button, R.id.menu_button)
+            val buttons = listOf(R.id.search_button, R.id.add_button, R.id.add_songs_button, R.id.menu_button)
                 .map { view<View>(it) }.filter { it.visibility == View.VISIBLE }.minOfOrNull { it.left } ?: screen
             val first = title + activity.dp(4)
             if (buttons - size >= first) left = left.coerceIn(first, buttons - size)

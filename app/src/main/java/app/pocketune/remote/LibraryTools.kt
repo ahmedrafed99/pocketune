@@ -31,7 +31,7 @@ private val TAGS = Tag.entries.map { Param(it.key, "Such as ${it.example}. Empty
 
 private fun describe(playlist: Playlist) = JSONObject()
     .put("playlist_id", playlist.id).put("name", playlist.name)
-    .put("synced", playlist.link.isNotEmpty())
+    
     .put("song_ids", JSONArray(playlist.tracks.map { it.file }))
 
 private fun name(args: JSONObject) =

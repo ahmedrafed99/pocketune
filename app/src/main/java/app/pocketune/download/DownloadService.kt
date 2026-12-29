@@ -7,7 +7,6 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import android.widget.Toast
-import app.pocketune.library.SyncedLinks
 import app.pocketune.ui.songCount
 import app.pocketune.util.mainThread
 import com.yausername.youtubedl_android.YoutubeDL
@@ -43,7 +42,7 @@ class DownloadService : Service() {
             Engine.ready(this)
             Engine.updateIfStale(this)
             status("Starting…")
-            val added = try {
+            val done = try {
                 attempt(job.url)
             } catch (e: YoutubeDL.CanceledException) {
                 throw e
@@ -54,7 +53,8 @@ class DownloadService : Service() {
                 if (!updated || !DownloadQueue.contains(job.url)) throw e
                 attempt(job.url)
             }
-            val result = if (added == 0) "Nothing new to add" else "Added ${songCount(added)}"
+            val summary = if (done.added == 0) "Nothing new to add" else "Added ${songCount(done.added)}"
+            val result = if (done.unavailable == 0) summary else "$summary, ${done.unavailable} unavailable"
             DownloadQueue.finish(job.url, result)
             report(result)
         } catch (e: YoutubeDL.CanceledException) {
@@ -66,7 +66,7 @@ class DownloadService : Service() {
             var reason = errors.lastOrNull()?.removePrefix("ERROR:")?.trim()
                 ?: "Download failed. Check the link and your connection."
             // The rest of a playlist is saved; retrying only fetches what is missing.
-            if (SyncedLinks.isPlaylist(job.url) && errors.isNotEmpty()) reason = "${errors.size} couldn't be downloaded. $reason"
+            if (Link.isPlaylist(Link.parse(job.url).url) && errors.isNotEmpty()) reason = "${errors.size} couldn't be downloaded. $reason"
             DownloadQueue.update(job.url) { it.copy(error = reason) }
         }
     }

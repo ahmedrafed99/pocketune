@@ -8,18 +8,7 @@
 
     <TextView android:id="@+id/preview_position" style="@style/Sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" />
 
-    <SeekBar android:id="@+id/preview_bar" android:layout_width="match_parent" android:layout_height="36dp" android:progressTint="@color/accent" android:thumbTint="@color/accent" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <TextView android:id="@+id/preview_back" style="@style/Pill" android:text="−10s" />
-
-        <TextView android:id="@+id/preview_toggle" style="@style/Pill" android:layout_marginHorizontal="8dp" />
-
-        <TextView android:id="@+id/preview_forward" style="@style/Pill" android:text="+10s" />
-    </LinearLayout>
+    <app.pocketune.ui.PartBar android:id="@+id/preview_bar" android:layout_width="match_parent" android:layout_height="56dp" />
 
     <include android:id="@+id/preview_start" layout="@layout/part_point" />
 
@@ -27,5 +16,5 @@
 
     <TextView android:id="@+id/preview_part" style="@style/Pill" android:layout_width="match_parent" android:layout_marginTop="16dp" android:layout_weight="0" android:text="▶ Play my part" />
 
-    <TextView android:id="@+id/preview_download" style="@style/SolidPill" android:layout_width="match_parent" android:layout_marginTop="10dp" android:layout_weight="0" />
+    <TextView android:id="@+id/preview_download" style="@style/SolidPill" android:layout_width="match_parent" android:layout_marginTop="16dp" android:layout_weight="0" />
 </LinearLayout>

@@ -3,11 +3,11 @@ package app.pocketune.download
 import android.content.Context
 import android.util.Log
 import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import app.pocketune.library.Covers
 import app.pocketune.library.Library
 import app.pocketune.library.Playlists
-import app.pocketune.library.SyncedLinks
 import app.pocketune.library.Track
 import app.pocketune.library.Trimmer
 import app.pocketune.media.AudioOnly
@@ -37,17 +37,22 @@ object Downloader {
         partialRoot().listFiles().orEmpty().filter { it.name !in kept }.forEach { it.deleteRecursively() }
     }
 
-    /** Returns how many songs were added. Songs already in the library are skipped. */
-    fun download(context: Context, url: String, onUpdate: () -> Unit): Int {
+    /** [unavailable] counts the songs of a playlist that no longer exist to download. */
+    data class Result(val added: Int, val unavailable: Int)
+
+    /** Songs already in the library are skipped. */
+    fun download(context: Context, url: String, onUpdate: () -> Unit): Result {
         val link = Link.parse(url)
         val partial = partialOf(url).apply { mkdirs() }
-        val deleted = if (SyncedLinks.isPlaylist(url)) Prefs.deletedSongs else emptySet()
+        val playlist = Link.isPlaylist(link.url)
+        val deleted = if (playlist) Prefs.deletedSongs else emptySet()
         // Another part of a video we have is a new song, so a clip is never skipped.
         val have = if (link.clip != null) emptyList() else Library.tracks.map { Library.sourceOf(it) } + deleted
         val archive = File(partial, "have.txt").apply { writeText(have.joinToString("") { "$it\n" }) }
         var added = 0
+        var unavailable = 0
         var cutFailed: Throwable? = null
-        val request = Engine.preferOpus(YoutubeDLRequest(link.url))
+        val request = Engine.preferOpus(YoutubeDLRequest(link.picked.ifEmpty { listOf(link.url) }))
             // Best audio stream as published (no re-encoding). "b" only if there is no audio-only one.
             .addOption("-f", "ba/b")
             .addOption("-o", "${partial.path}/%(extractor)s-%(id).80B.%(ext)s")
@@ -60,17 +65,17 @@ object Downloader {
             .addOption("--newline")
         request.addCommands(
             listOf(
-                "--print", "before_dl:$NAME%(.{title,playlist_title,playlist_index,n_entries})j",
-                "--print", "after_move:$DONE%(.{title,uploader,artist,duration,filepath,thumbnail})j",
+                "--print", "before_dl:$NAME%(.{title,playlist_index,n_entries})j",
+                "--print", "after_move:$DONE%(.{title,uploader,artist,duration,filepath,thumbnail,playlist_title})j",
             )
         )
-        YoutubeDL.execute(request, url, false) { percent, _, line ->
+        val onLine = { percent: Float, _: Long, line: String ->
             runCatching {
                 val changed = when {
                     line.startsWith(NAME) -> starting(url, JSONObject(line.removePrefix(NAME)))
                     line.startsWith(DONE) -> {
                         val info = JSONObject(line.removePrefix(DONE))
-                        runCatching { if (keep(url, link.clip, info)) added++ }
+                        runCatching { if (keep(link, info)) added++ }
                             .onFailure { if (link.clip != null) cutFailed = it else throw it }
                         false
                     }
@@ -81,25 +86,32 @@ object Downloader {
                 }
                 if (changed) onUpdate()
             }.onFailure { Log.e("Downloader", "bad output: $line", it) }
+            Unit
+        }
+        try {
+            YoutubeDL.execute(request, url, false, onLine)
+        } catch (e: YoutubeDLException) {
+            // The rest of the playlist is saved, so songs that are gone are no reason to fail.
+            if (!playlist) throw e
+            unavailable = Unavailable.count(e.message.orEmpty()) ?: throw e
+            Prefs.unavailableSongs += Unavailable.sources(e.message.orEmpty())
         }
         // The whole download is kept for a retry.
         cutFailed?.let { throw IOException("ERROR: Couldn't cut that part. Are the times within the video?", it) }
         partial.deleteRecursively()
-        return added
+        return Result(added, unavailable)
     }
 
     private fun starting(url: String, info: JSONObject): Boolean {
         val total = info.optInt("n_entries")
         val count = if (total > 1) "${info.optInt("playlist_index")} of $total · " else ""
-        if (SyncedLinks.isPlaylist(url)) {
-            SyncedLinks.save(url,if (info.isNull("playlist_title")) url else info.optString("playlist_title", url))
-        }
         return DownloadQueue.update(url) {
             it.copy(title = info.optString("title"), progress = 0, count = count, status = "${count}0%")
         }
     }
 
-    private fun keep(url: String, clip: Clip?, info: JSONObject): Boolean {
+    private fun keep(link: Link, info: JSONObject): Boolean {
+        val clip = link.clip
         fun text(key: String) = if (info.isNull(key)) "" else info.optString(key)
         val whole = AudioOnly.from(File(info.getString("filepath")))
         // Cut before moving, so a whole copy already in the library is left alone.
@@ -115,7 +127,9 @@ object Downloader {
         )
         text("thumbnail").takeIf { it.isNotEmpty() }?.let { Covers.save(track, it) }
         Library.add(track)
-        SyncedLinks.all.firstOrNull { it.url == url }?.let { Playlists.addFromLink(url, it.name, track.file) }
+        if (Link.isPlaylist(link.url)) {
+            Playlists.addFromLink(link.url, text("playlist_title").ifEmpty { link.url }, track.file)
+        }
         return true
     }
 }

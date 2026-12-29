@@ -15,7 +15,6 @@ import app.pocketune.library.Group
 import app.pocketune.library.PlayCounts
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
-import app.pocketune.library.SyncedLinks
 import app.pocketune.library.Tags
 import app.pocketune.library.Track
 import app.pocketune.library.UNKNOWN_ARTIST
@@ -49,6 +48,7 @@ class LibraryScreen(
         click(R.id.back_button) { openGroup("") }
         click(R.id.search_button) { toggleSearch() }
         click(R.id.add_songs_button) { openArtist()?.let { showArtistSongsSheet(activity, it) } }
+        click(R.id.check_new) { (adapter.open as? Playlist)?.let { showNewSongsSheet(activity, it) } }
         click(R.id.play_all) { playAll(shuffled = false) }
         click(R.id.shuffle_all) { playAll(shuffled = true) }
         list.setOnItemClickListener { _, _, position, _ -> tap(adapter.getItem(position)) }
@@ -73,8 +73,8 @@ class LibraryScreen(
         view<View>(R.id.add_button).visibility = shownIf(open == null)
         view<View>(R.id.back_button).visibility = shownIf(open != null)
         view<View>(R.id.add_songs_button).visibility = shownIf(openArtist() != null)
-        view<View>(R.id.sync_button).visibility = shownIf(SyncedLinks.all.isNotEmpty() && open == null)
         view<View>(R.id.tabs).visibility = shownIf(open == null)
+        view<View>(R.id.check_actions).visibility = shownIf((open as? Playlist)?.link?.isNotEmpty() == true)
         Tab.entries.forEach { mark(it.view, it == tab) }
         view<TextView>(R.id.count).text = when {
             open != null || tab == Tab.SONGS -> "${songCount(songs.size)}, ${songs.sumOf { it.durationMs } / 60_000} min"
@@ -190,8 +190,6 @@ class LibraryScreen(
         setTextColor(context.getColor(if (selected) R.color.text else R.color.mute))
         isSelected = selected
     }
-
-    private fun shownIf(shown: Boolean) = if (shown) View.VISIBLE else View.GONE
 
     private fun click(id: Int, action: () -> Unit) = view<View>(id).setOnClickListener { action() }
 

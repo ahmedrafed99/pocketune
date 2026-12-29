@@ -102,7 +102,7 @@ def serve(folder):
 
 
 def clip_and_import(url, folder):
-    """The + sheet: part of a video we already have, then a file from the phone."""
+    """The + sheet: part of a video we already have, picked in its preview, then a file from the phone."""
     def files():
         return shell(f"ls {MUSIC}").split()
 
@@ -110,34 +110,23 @@ def clip_and_import(url, folder):
     shell(f"am start -W -n {PACKAGE}/.ui.MainActivity")
     tap("Songs")
     before = len(files())
-    tap("Add a song")
-    for field, value in (("https://…", url), ("From \\(start\\)", "0:30"), ("To \\(end\\)", "1:15")):
-        tap(field)
-        shell(f"input text '{value}'")
-        time.sleep(1)
-    shot("18-clip")
-    tap("Download")
-    wait_for("clip saved", lambda: len(files()) == before + 1, 120)
-    wait_for("clip's own length", lambda: 'text="0:45"' in screen(), 30)
-    shot("19-clipped")
-
     # Preview before downloading: set the end by ear, then take that part.
     tap("Add a song")
     tap("https://…")
     shell(f"input text '{url}'")
     time.sleep(1)
-    tap("Preview and choose the part")
-    wait_for("preview loaded", lambda: 'text="End 3:00"' in screen(), 90)
-    tap("\\+10s")
-    tap("End here")
-    wait_for("end set from the player", lambda: 'text="End 3:00"' not in screen(), 10)
-    tap("\\+1s", last=True)  # the end's, which plays its last seconds
+    shell("input keyevent KEYCODE_ENTER")
+    wait_for("preview loaded", lambda: 'text="End here: 3:00"' in screen(), 90)
     tap("▶ Play my part")
+    time.sleep(20)
+    tap("End here.*")
+    wait_for("end set from the player", lambda: 'text="End here: 3:00"' not in screen(), 10)
+    tap("\\+5s", last=True)  # the end's, which plays its last seconds
     time.sleep(2)
     shot("19b-preview")
     length = re.search(r'text="Download (\d+:\d\d) of it"', screen())[1]
     tap("Download .* of it")
-    wait_for("previewed part saved", lambda: len(files()) == before + 2, 120)
+    wait_for("previewed part saved", lambda: len(files()) == before + 1, 120)
     wait_for("its length matches the preview", lambda: f'text="{length}"' in screen(), 30)
 
     subprocess.run(
@@ -154,7 +143,7 @@ def clip_and_import(url, folder):
         tap("importme(\\.m4a)?")
         wait_for(f"imported file listed ({attempt})", lambda: 'text="Imported tune"' in screen(), 30)
         time.sleep(3)
-        assert len(files()) == before + 3, f"expected one imported song ({attempt}): {files()}"
+        assert len(files()) == before + 2, f"expected one imported song ({attempt}): {files()}"
     shot("20-imported")
 
 
@@ -232,10 +221,6 @@ def main(apk):
     time.sleep(5)
     assert len(shell(f"ls {MUSIC}").split()) == 3, "a song was downloaded twice"
     shot("8-playlist")
-    tap("Sync playlists")
-    time.sleep(20)
-    assert len(shell(f"ls {MUSIC}").split()) == 3, "sync downloaded a song again"
-    shot("9-synced")
     tap("Menu")
     time.sleep(1)
     assert 'text="Wi-Fi only"' in screen(), "the settings are missing"
@@ -277,11 +262,16 @@ def main(apk):
     assert 'content-desc="Delete song"' not in screen(), "back didn't close the tooltip"
     tap("Playlists")
     time.sleep(1)
-    assert 'text="Road mix"' in screen(), "the synced playlist is not listed"
+    assert 'text="Road mix"' in screen(), "the downloaded playlist is not listed"
     shot("11-playlists")
     tap("Road mix")
     time.sleep(1)
     shot("12-playlist-open")
+    tap("Check for new songs")
+    wait_for("the playlist checked", lambda: "new song" in screen(), 60)
+    shot("12a-new-songs")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
     shell("input keyevent KEYCODE_BACK")
     time.sleep(1)
     tap("Artists")

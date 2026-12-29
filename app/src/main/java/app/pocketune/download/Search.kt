@@ -11,17 +11,22 @@ object Search {
     private const val RESULTS = 5
 
     fun find(context: Context, query: String): JSONArray {
-        Engine.ready(context)
-        Engine.updateIfStale(context)
-        val request = YoutubeDLRequest("ytsearch$RESULTS:$query")
-            .addOption("--flat-playlist")
-            .addOption("--dump-single-json")
-        val entries = JSONObject(YoutubeDL.execute(request).out).getJSONArray("entries")
-        return JSONArray((0 until entries.length()).map { entries.getJSONObject(it) }.map {
+        return JSONArray(entries(context, "ytsearch$RESULTS:$query").map {
             JSONObject().put("title", it.optString("title"))
                 .put("uploader", it.optString("uploader", it.optString("channel")))
                 .put("seconds", it.optInt("duration"))
                 .put("url", it.getString("url"))
         })
+    }
+
+    /** What a search or playlist lists, without downloading any of it. */
+    fun entries(context: Context, target: String): List<JSONObject> {
+        Engine.ready(context)
+        Engine.updateIfStale(context)
+        val request = YoutubeDLRequest(target)
+            .addOption("--flat-playlist")
+            .addOption("--dump-single-json")
+        val listed = JSONObject(YoutubeDL.execute(request).out).getJSONArray("entries")
+        return (0 until listed.length()).map { listed.getJSONObject(it) }
     }
 }

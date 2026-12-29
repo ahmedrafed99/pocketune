@@ -10,11 +10,10 @@ download `pocketune.apk` and open it.
 
 ## Use
 - **Add a song:** share a video to Pocketune, or copy its link and tap **+**.
-- **Part of a video:** tap **+** and give the start and end times, such as 12:30 and 14:30. Only that part is kept.
-  Or tap **Preview and choose the part** to listen first and set the start and end by ear.
+- **Part of a video:** tap **+** and paste the link. A preview opens by itself: mark the start and end, then download. Only that part is kept.
   The whole audio is downloaded first, then cut.
 - **Files on the phone:** tap **+**, then **Import files from this phone**. Videos are kept as sound only.
-- **Synced links:** paste a public or unlisted playlist link. The **sync** button at the top later fetches only new songs.
+- **Playlist links:** paste a public or unlisted playlist link. Later, open the playlist and tap **Check for new songs**, then pick which ones to download. Nothing is checked or downloaded on its own.
 - **Playlists:** make your own on the **Playlists** tab. Long-press a song for a tooltip: rename it, move it (playlists or artist), or delete it.
 - **Song page:** tap a song to play it and open its page. Tap a tag there to set it, or the pencil to change anything else.
 - **Artists:** the **Artists** tab groups your songs by artist; open one to play or shuffle it. To move songs under an artist, open the artist and tap **+**, or long-press one song and tap the folder.
@@ -27,7 +26,7 @@ download `pocketune.apk` and open it.
   songs in a playlist named **To delete** are removed with it, after you confirm on the phone.
   While Claude is at work the screen glows, and a little creature acts out what changes. Claude can also take
   screenshots of Pocketune (never of other apps) while it is open.
-- **Menu ⋯:** synced links, PC control, updates, background playback, Wi-Fi only downloads (on by default), storage used.
+- **Menu ⋯:** PC control, updates, background playback, Wi-Fi only downloads (on by default), storage used.
 
 ## Change the app
 Edit the code (for example with Claude Code on the web) and push to `main`. It is built, tested on an

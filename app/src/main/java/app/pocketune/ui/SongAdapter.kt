@@ -76,7 +76,7 @@ class SongAdapter(private val context: Context) : BaseAdapter() {
                 held = item.file == held,
             )
             is Playlist -> row.bindRow(
-                item.name, songCount(item.tracks.size) + if (item.link.isEmpty()) "" else ", synced", "›",
+                item.name, songCount(item.tracks.size), "›",
                 covers = item.tracks, icon = R.drawable.ic_playlist,
             )
             is Artist -> row.bindRow(item.name, songCount(item.tracks.size), "›", covers = item.tracks)

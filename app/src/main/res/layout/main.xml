@@ -27,7 +27,6 @@
                 android:singleLine="true"
                 android:textSize="28sp" />
 
-            <ImageButton android:id="@+id/sync_button" style="@style/HeaderButton" android:contentDescription="Sync playlists" android:src="@drawable/ic_update" />
             <ImageButton android:id="@+id/search_button" style="@style/HeaderButton" android:contentDescription="Search" android:src="@drawable/ic_search" />
             <ImageButton android:id="@+id/add_button" style="@style/HeaderButton" android:contentDescription="Add a song" android:src="@drawable/ic_plus" />
             <ImageButton android:id="@+id/add_songs_button" style="@style/HeaderButton" android:contentDescription="Add songs to this artist" android:src="@drawable/ic_plus" android:visibility="gone" />
@@ -76,6 +75,17 @@
 
             <TextView android:id="@+id/play_all" style="@style/SolidPill" android:layout_marginEnd="10dp" android:text="Play" />
             <TextView android:id="@+id/shuffle_all" style="@style/Pill" android:text="Shuffle" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/check_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="22dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp">
+
+            <TextView android:id="@+id/check_new" style="@style/Pill" android:text="Check for new songs" />
         </LinearLayout>
 
         <FrameLayout
