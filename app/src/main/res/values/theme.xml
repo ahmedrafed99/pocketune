@@ -114,8 +114,28 @@
         <item name="android:visibility">gone</item>
     </style>
 
+    <!-- One of a row of large buttons: presets, and what to do with a tried one. -->
+    <style name="Choice" parent="Action">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_marginHorizontal">4dp</item>
+        <item name="android:background">@drawable/choice</item>
+        <item name="android:textColor">@color/choice_text</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <!-- The − and + beside a slider. -->
+    <style name="Step" parent="Action">
+        <item name="android:layout_width">64dp</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_marginTop">0dp</item>
+        <item name="android:textSize">32sp</item>
+    </style>
+
     <style name="Done" parent="Action">
-        <item name="android:layout_width">96dp</item>
+        <item name="android:layout_height">64dp</item>
+        <item name="android:layout_width">112dp</item>
         <item name="android:layout_marginTop">0dp</item>
         <item name="android:textColor">@color/text</item>
     </style>

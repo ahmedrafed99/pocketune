@@ -69,6 +69,7 @@ class NowPlaying(private val activity: Activity, private val onPlay: () -> Unit)
     }
 
     fun refresh() {
+        effects.refresh()
         val track = Player.current
         mini.visibility = if (track == null) View.GONE else View.VISIBLE
         if (track == null) {

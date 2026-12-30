@@ -192,7 +192,7 @@ def main(apk):
     assert 'content-desc="Edit song"' in screen(), "tapping the song didn't open its page"
     shot("4-player")
 
-    tap("Slowed \\+ reverb[^\"]*")
+    tap("Effect · [^\"]*")
     shell("input keyevent KEYCODE_MEDIA_PLAY")
     wait_for("slowed playback", lambda: "speed=0.85" in shell("dumpsys media_session"), 20)
     shot("5-effect")

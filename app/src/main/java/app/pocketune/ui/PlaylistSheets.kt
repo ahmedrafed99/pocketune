@@ -13,21 +13,11 @@ import app.pocketune.library.Playlists
 fun showPlaylistSheet(activity: Activity, playlist: Playlist) {
     val sheet = Sheet(activity, playlist.name, songCount(playlist.tracks.size))
 
-    fun row(title: String, note: String, icon: Int, action: () -> Unit) =
-        sheet.context.inflateRow(sheet.body).apply {
-            sheet.body.addView(this)
-            bindRow(title, note, icon = icon)
-            setOnClickListener {
-                sheet.dismiss()
-                action()
-            }
-        }
-
-    row("Rename", "", R.drawable.ic_playlist) {
+    sheet.action("Rename", "", R.drawable.ic_playlist) {
         askName(activity, "Rename playlist", playlist.name) { Playlists.rename(playlist.id, it) }
     }
     val deletion = PlaylistDeletion(playlist)
-    row("Delete playlist", deletion.note, R.drawable.ic_storage) {
+    sheet.action("Delete playlist", deletion.note, R.drawable.ic_storage) {
         confirm(activity, deletion.title, deletion.message, "Delete", action = deletion::run)
     }
     sheet.show()

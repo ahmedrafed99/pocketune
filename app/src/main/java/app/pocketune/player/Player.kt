@@ -13,8 +13,8 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
-import app.pocketune.effects.Preset
 import app.pocketune.effects.Presets
+import app.pocketune.effects.Sound
 import app.pocketune.library.Library
 import app.pocketune.library.findGroup
 import app.pocketune.library.Playlists
@@ -47,11 +47,11 @@ object Player {
     private val order = PlayOrder()
     private val sound = SoundEffects()
 
-    /** A preset being edited, heard in place of the song's own effect. */
-    private var preview: Preset? = null
+    /** Set while the effect is being edited: it is then heard even if turned off. */
+    private var previewing = false
 
-    private val effect: Preset?
-        get() = preview ?: current?.takeIf { it.effectOn }?.let { Presets.get(it.preset) }
+    private val effect: Sound?
+        get() = current?.takeIf { previewing || it.effectOn }?.let(Presets::soundOf)
 
     val speed: Float get() = (effect?.speed ?: 100) / 100f
 
@@ -132,14 +132,14 @@ object Player {
     /** Restarts the song if it is past the first seconds, like most players. */
     fun previous() = if (positionMs - startMs > 3000) seek(startMs) else skip(-1, wrap = true)
 
-    fun preview(preset: Preset?) {
-        preview = preset
+    fun preview(on: Boolean) {
+        previewing = on
         applySound()
     }
 
     /** The current song's effect and whether it is on, e.g. "Slowed · Off". */
     val effectLabel: String
-        get() = current?.let { "${Presets.get(it.preset).name} · ${if (it.effectOn) "On" else "Off"}" }.orEmpty()
+        get() = current?.let { "${Presets.labelOf(it)} · ${if (it.effectOn) "On" else "Off"}" }.orEmpty()
 
     /** Turns the current song's effect on or off. */
     fun toggleEffect() {

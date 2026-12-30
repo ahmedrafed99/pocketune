@@ -56,6 +56,17 @@ class Sheet(activity: Activity, title: String, subtitle: String = "") {
         setPadding(context.dp(22), context.dp(12), context.dp(22), context.dp(2))
     })
 
+    /** A line that closes the sheet and does something. */
+    fun action(title: String, note: String, icon: Int, run: () -> Unit) =
+        context.inflateRow(body).apply {
+            body.addView(this)
+            bindRow(title, note, icon = icon)
+            setOnClickListener {
+                dismiss()
+                run()
+            }
+        }
+
     /** For a full-width control of the given height. */
     fun rowParams(height: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height).apply {
         setMargins(context.dp(22), context.dp(10), context.dp(22), 0)

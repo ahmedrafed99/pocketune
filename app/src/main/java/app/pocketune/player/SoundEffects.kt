@@ -5,7 +5,7 @@ package app.pocketune.player
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
-import app.pocketune.effects.Preset
+import app.pocketune.effects.Sound
 import java.nio.ByteBuffer
 
 /** Puts [Dsp] into the player's audio path. */
@@ -15,9 +15,9 @@ class SoundEffects : BaseAudioProcessor() {
     private var bass = 0f
     private var reverb = 0f
 
-    fun apply(preset: Preset?) {
-        bass = (preset?.bass ?: 0) / 100f
-        reverb = (preset?.reverb ?: 0) / 100f
+    fun apply(sound: Sound?) {
+        bass = (sound?.bass ?: 0) / 100f
+        reverb = (sound?.reverb ?: 0) / 100f
         dsp?.let {
             it.bass = bass
             it.reverb = reverb

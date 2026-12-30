@@ -108,17 +108,20 @@
         android:gravity="center"
         android:paddingBottom="6dp">
 
+        <!-- As wide as the ⋯ button, so the effect button sits under Play. -->
+        <Space android:layout_width="64dp" android:layout_height="0dp" />
+
         <TextView
             android:id="@+id/effect"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="60dp"
             android:background="@drawable/pill"
-            android:drawablePadding="8dp"
+            android:drawablePadding="10dp"
             android:drawableStart="@drawable/ic_wave"
             android:gravity="center"
-            android:paddingHorizontal="18dp"
-            android:textSize="14sp" />
+            android:paddingHorizontal="26dp"
+            android:textSize="17sp" />
 
-        <ImageButton android:id="@+id/effect_options" style="@style/Button" android:contentDescription="Effect options" android:src="@drawable/ic_more" />
+        <ImageButton android:id="@+id/effect_options" style="@style/Button" android:layout_width="64dp" android:layout_height="64dp" android:contentDescription="Effect options" android:src="@drawable/ic_more" />
     </LinearLayout>
 </LinearLayout>

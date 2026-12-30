@@ -10,6 +10,8 @@ import app.pocketune.library.Library
 import app.pocketune.library.Playlist
 import app.pocketune.library.Playlists
 import app.pocketune.library.artistKey
+import app.pocketune.library.artistsIn
+import app.pocketune.library.withoutArtist
 
 /** How many lines show before they scroll. */
 private const val SHOWN = 5
@@ -41,7 +43,7 @@ class MovePanel(
 
     /** What the song already belongs to is listed at the very top. */
     private val ownPlaylists = Playlists.all.filter { file in it.files }.map { it.id }.toSet()
-    private val ownArtist = artistKey(Library.find(file)?.artist.orEmpty())
+    private val ownArtists = artistsIn(Library.find(file)?.artist.orEmpty()).map(::artistKey).toSet()
 
     init {
         segments.forEach { (segment, view) -> view.setOnClickListener { show(segment) } }
@@ -83,14 +85,14 @@ class MovePanel(
         others.forEach(::line)
     }
 
-    /** Tapping the [current] artist clears it. */
+    /** Tapping one of the [current] artists takes it off; tapping another replaces them all. */
     private fun fillArtists(current: String) {
         val known = artists.map(::artistKey).toSet()
         artists.addAll(0, Artists.names.filter { artistKey(it) !in known })
-        val (own, others) = artists.partition { artistKey(it) == ownArtist }
+        val (own, others) = artists.partition { artistKey(it) in ownArtists }
         fun line(name: String) {
-            val ticked = artistKey(name) == artistKey(current)
-            lines.addTickLine(name, ticked) { setArtist(if (ticked) "" else name) }
+            val ticked = artistsIn(current).any { artistKey(it) == artistKey(name) }
+            lines.addTickLine(name, ticked) { setArtist(if (ticked) withoutArtist(current, name) else name) }
         }
         own.forEach(::line)
         lines.addTickLine("New artist", ticked = false, mark = "+") {

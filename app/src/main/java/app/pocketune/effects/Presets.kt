@@ -1,26 +1,19 @@
 package app.pocketune.effects
 
+import app.pocketune.library.Track
 import app.pocketune.util.Prefs
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Speed in percent, pitch in semitones, reverb and bass in percent. */
-data class Preset(
-    val id: Int,
-    val name: String,
-    val speed: Int = 100,
-    val pitch: Int = 0,
-    val reverb: Int = 0,
-    val bass: Int = 0,
-)
+data class Preset(val id: Int, val name: String, val sound: Sound)
 
-/** The effect presets, shared by all songs. */
+/** The effect presets, shared by all songs. Trying one on a song leaves the song's own sound alone. */
 object Presets {
     private val defaults = listOf(
-        Preset(1, "Slowed + reverb", speed = 85, reverb = 50),
-        Preset(2, "Slowed", speed = 85),
-        Preset(3, "Deep", pitch = -3, bass = 20),
-        Preset(4, "Bass boost", bass = 70),
+        Preset(1, "Slowed + reverb", Sound.DEFAULT),
+        Preset(2, "Slowed", Sound(speed = 85)),
+        Preset(3, "Deep", Sound(pitch = -3, bass = 20)),
+        Preset(4, "Bass boost", Sound(bass = 70)),
     )
 
     var all: List<Preset> = emptyList()
@@ -30,23 +23,36 @@ object Presets {
         all = runCatching {
             val array = JSONArray(Prefs.presets)
             (0 until array.length()).map { array.getJSONObject(it) }.map {
-                Preset(
-                    it.getInt("id"), it.getString("name"), it.getInt("speed"),
-                    it.getInt("pitch"), it.getInt("reverb"), it.getInt("bass"),
-                )
+                Preset(it.getInt("id"), it.getString("name"), Sound.from(it))
             }
         }.getOrDefault(emptyList()).ifEmpty { defaults }
     }
 
-    /** The preset with this id, or the first one if it was deleted or never chosen. */
-    fun get(id: Int) = all.firstOrNull { it.id == id } ?: all.first()
+    /** The preset being tried on a song, or null when it plays its own sound. */
+    fun of(track: Track) = all.firstOrNull { it.id == track.preset }
 
-    fun add(): Preset {
-        val id = all.maxOf { it.id } + 1
-        return Preset(id, "My preset $id").also { save(all + it) }
+    /** What a song plays with. */
+    fun soundOf(track: Track): Sound {
+        val preset = of(track) ?: return track.sound ?: Sound.DEFAULT
+        return track.draft ?: preset.sound
     }
 
-    fun update(preset: Preset) = save(all.map { if (it.id == preset.id) preset else it })
+    /** What to call a song's effect: "Effect" until it is changed. */
+    fun labelOf(track: Track): String {
+        val preset = of(track)
+        return when {
+            preset != null && track.draft == null -> preset.name
+            preset == null && track.sound == null -> "Effect"
+            else -> "Custom"
+        }
+    }
+
+    fun add(sound: Sound): Preset {
+        val id = all.maxOf { it.id } + 1
+        return Preset(id, "My preset $id", sound).also { save(all + it) }
+    }
+
+    fun rename(id: Int, name: String) = save(all.map { if (it.id == id) it.copy(name = name) else it })
 
     fun delete(id: Int) {
         if (all.size > 1) save(all.filter { it.id != id })
@@ -55,12 +61,7 @@ object Presets {
     private fun save(updated: List<Preset>) {
         all = updated
         val array = JSONArray()
-        updated.forEach {
-            array.put(
-                JSONObject().put("id", it.id).put("name", it.name).put("speed", it.speed)
-                    .put("pitch", it.pitch).put("reverb", it.reverb).put("bass", it.bass)
-            )
-        }
+        updated.forEach { array.put(it.sound.writeTo(JSONObject().put("id", it.id).put("name", it.name))) }
         Prefs.presets = array.toString()
     }
 }

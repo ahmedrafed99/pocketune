@@ -1,0 +1,34 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="14dp"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/knob_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text"
+        android:textSize="18sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center_vertical">
+
+        <Button android:id="@+id/knob_less" style="@style/Step" android:text="−" />
+
+        <SeekBar
+            android:id="@+id/knob_bar"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_weight="1"
+            android:paddingHorizontal="22dp"
+            android:progressDrawable="@drawable/knob_track"
+            android:splitTrack="false"
+            android:thumb="@drawable/knob_thumb" />
+
+        <Button android:id="@+id/knob_more" style="@style/Step" android:text="+" />
+    </LinearLayout>
+</LinearLayout>
